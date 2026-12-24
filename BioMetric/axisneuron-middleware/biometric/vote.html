@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#86BC25">
+<title>BioMetric · Votación</title>
+<style>
+:root{--bg:#f5f6f4;--panel:#fff;--ink:#1d2321;--muted:#5f6b66;--line:#d9dfdb;--accent:#2f6b3f;--accent-ink:#fff;
+  --rec:#c0392b;--ok-bg:#e8f3eb;--bad-bg:#fbeaea;--warn:#a86400;--warn-bg:#fff4e0;--stage:#111513;
+  --l0:#2f6b3f;--l1:#7a8f1f;--l2:#b36b00;--l3:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#141816;--panel:#1d2321;--ink:#e7ece9;--muted:#9aa6a0;--line:#323b37;
+  --accent:#5fae73;--accent-ink:#0d130f;--rec:#e5675a;--ok-bg:#1f3326;--bad-bg:#3a2220;--warn:#f0b35a;--warn-bg:#33291a;--stage:#0b0e0c;
+  --l0:#5fae73;--l1:#b5c94a;--l2:#f0a646;--l3:#ef6b5e}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:0 16px 32px}
+header{display:flex;justify-content:center;padding:18px 0 10px;--bm-bg:var(--bg)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px auto;max-width:560px}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 10px}
+label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted);margin-bottom:10px}
+input{font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:11px 12px;width:100%}
+.btn{width:100%;border:0;border-radius:12px;padding:14px;font:inherit;font-weight:700;font-size:17px;cursor:pointer;background:var(--accent);color:var(--accent-ink)}
+.title{font-size:20px;font-weight:700;margin:2px 0 8px}
+.status{text-align:center;color:var(--muted);padding:26px 8px}
+.status b{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+.dots::after{content:"";animation:dots 1.4s steps(4) infinite}
+@keyframes dots{0%{content:""}25%{content:"."}50%{content:".."}75%{content:"..."}}
+.scores{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.scores button{border:2px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:14px 8px;font:inherit;cursor:pointer;text-align:center}
+.scores button b{display:block;font-size:30px;line-height:1.1}
+.scores button span{font-size:14px;color:var(--muted)}
+.scores button.on[data-v="0"]{background:var(--l0);border-color:var(--l0)} .scores button.on[data-v="1"]{background:var(--l1);border-color:var(--l1)}
+.scores button.on[data-v="2"]{background:var(--l2);border-color:var(--l2)} .scores button.on[data-v="3"]{background:var(--l3);border-color:var(--l3)}
+.scores button.on, .scores button.on span{color:#fff}
+.msg{border-radius:10px;padding:10px 12px;margin-top:10px;font-size:15px}
+.msg.ok{background:var(--ok-bg);color:var(--accent)} .msg.err{background:var(--bad-bg);color:var(--rec)}
+.who{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:var(--muted)}
+.who a{color:var(--accent)}
+.stage{background:var(--stage);border-radius:12px;overflow:hidden;height:min(62vh,440px);display:flex;flex-direction:column;margin-bottom:12px}
+details{margin-top:12px} summary{cursor:pointer;font-weight:600;font-size:14px}
+table.t{width:100%;border-collapse:collapse;font-size:13px} table.t th{text-align:left;color:var(--muted);font-weight:600;padding:5px 6px;border-bottom:1px solid var(--line)}
+table.t td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+.w{display:inline-block;min-width:22px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;color:#fff}
+.w.l0{background:var(--l0)}.w.l1{background:var(--l1)}.w.l2{background:var(--l2)}.w.l3{background:var(--l3)}
+.hidden{display:none !important}
+.spacer{flex:1}
+/* reproductor (player.js) */
+.ptop{display:flex;align-items:center;gap:8px;padding:8px 12px;color:#dfe6e2;font-size:12.5px;background:#000a;flex-wrap:wrap}
+.ptop .name{font-weight:700} .ptop label{flex-direction:row;align-items:center;gap:6px;color:#dfe6e2;font-size:12.5px;margin:0} .ptop input{width:auto}
+canvas.pl{flex:1;width:100%;min-height:0;display:block;touch-action:none}
+.pbar{display:flex;align-items:center;gap:6px;padding:8px 10px;background:#000a;color:#dfe6e2;font-size:12.5px;flex-wrap:wrap}
+.pbar button{border:1px solid #ffffff33;background:#ffffff14;color:#fff;border-radius:7px;padding:6px 10px;font:inherit;font-size:13px}
+.pbar button.on{background:#ffffff40}
+.pbar input[type=range]{flex:1;min-width:120px;padding:0;background:none;border:0;accent-color:#5fae73}
+.pbar select{font:inherit;font-size:13px;width:auto;padding:4px;background:#ffffff14;color:#fff;border:1px solid #ffffff33;border-radius:7px}
+.pbar .t{font-variant-numeric:tabular-nums}
+.seg{position:relative;height:6px;margin:0 12px 6px;background:#ffffff1a;border-radius:3px} .seg i{position:absolute;top:0;bottom:0;background:#5fae73aa;border-radius:3px}
+</style>
+</head>
+<body>
+<header id="logo"></header>
+
+<!-- 1. Identificación -->
+<div class="card" id="join">
+  <h2>Votación de fisioterapeutas</h2>
+  <p style="margin-top:0">Vas a calificar la calidad de ejecución de cada sentadilla mientras se graba en el laboratorio.</p>
+  <label>Tu nombre (o el de tu grupo)<input id="name" autocomplete="name" maxlength="40" placeholder="Ej.: Laura Gómez"></label>
+  <label>PIN de la sesión<input id="pin" inputmode="numeric" maxlength="6" placeholder="4 dígitos"></label>
+  <button class="btn" id="enter">Entrar</button>
+  <div id="join-msg" class="msg err hidden"></div>
+</div>
+
+<!-- 2. Votación -->
+<div id="room" class="hidden">
+  <div class="card">
+    <div class="who"><span>Votas como <b id="me"></b></span><a href="#" id="change">cambiar</a></div>
+  </div>
+  <div class="card" id="waiting"><div class="status"><b>Esperando la siguiente sentadilla<span class="dots"></span></b>Cuando el equipo termine de grabar, aparecerá aquí para que la califiques.</div></div>
+  <div class="card hidden" id="poll">
+    <h2>Sentadilla en revisión</h2>
+    <div class="title" id="ptitle"></div>
+    <div class="stage" id="stage"></div>
+    <h2 style="margin-top:4px">Tu calificación</h2>
+    <div class="scores" id="scores">
+      <button data-v="0"><b>0</b><span>Correcta</span></button><button data-v="1"><b>1</b><span>Leve</span></button>
+      <button data-v="2"><b>2</b><span>Moderada</span></button><button data-v="3"><b>3</b><span>Severa</span></button>
+    </div>
+    <div id="vmsg" class="msg hidden"></div>
+    <details><summary>Criterio de sentadilla correcta y guía de alteraciones</summary><div id="guide"></div>
+      <p style="font-size:12.5px;color:var(--muted)">Es solo una referencia: tu criterio decide el puntaje.</p></details>
+  </div>
+</div>
+
+<script src="/logo.js"></script>
+<script src="/player.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const LNAME = {0:"Correcta",1:"Leve",2:"Moderada",3:"Severa"};
+function get(k){ try { return localStorage.getItem("bmv_"+k) || ""; } catch(e){ return ""; } }
+function set(k, v){ try { localStorage.setItem("bmv_"+k, v); } catch(e){} }
+let token = get("token");
+if (!token){ token = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => b.toString(16).padStart(2,"0")).join(""); set("token", token); }
+let me = {name: get("name"), pin: get("pin")}, pollId = null, player = null, sending = false;
+
+BMLogo.mount($("logo"), {size: 54, animate: true});
+$("guide").innerHTML = "<p><b>Rangos de la sentadilla correcta</b></p>" + rangesTable() + "<p><b>Alteraciones y su peso</b></p>" + guideTable(false);
+$("name").value = me.name; $("pin").value = me.pin;
+
+function msg(el, text, kind){ el.textContent = text; el.className = "msg " + kind; }
+async function enter(){
+  me = {name: $("name").value.trim(), pin: $("pin").value.trim()};
+  if (!me.name || !me.pin){ msg($("join-msg"), "Escribe tu nombre y el PIN.", "err"); return; }
+  set("name", me.name); set("pin", me.pin);
+  $("me").textContent = me.name; $("join").classList.add("hidden"); $("room").classList.remove("hidden");
+  poll();
+}
+$("enter").onclick = enter;
+$("change").onclick = e => { e.preventDefault(); $("room").classList.add("hidden"); $("join").classList.remove("hidden"); };
+
+async function poll(){
+  let p; try { p = await (await fetch("/api/poll?token=" + token, {cache: "no-store"})).json(); } catch(e){ return; }
+  const open = p.open && p.id;
+  $("waiting").classList.toggle("hidden", open); $("poll").classList.toggle("hidden", !open);
+  if (!open){ pollId = null; return; }
+  if (p.id !== pollId){
+    pollId = p.id; $("ptitle").textContent = p.title; $("vmsg").className = "msg hidden"; mark(null);
+    if (!player) player = new Player($("stage"), false);
+    if (p.has_bvh){ try { const r = await fetch("/api/poll.bvh", {cache: "no-store"}); if (r.ok) player.load(await r.text(), "", p.seg); } catch(e){} }
+    else player.clear("Sin reproducción disponible.");
+  }
+  if (!sending) mark(p.my_vote);
+}
+function mark(v){ document.querySelectorAll("#scores button").forEach(b => b.classList.toggle("on", v !== null && v !== undefined && +b.dataset.v === v)); }
+document.querySelectorAll("#scores button").forEach(b => b.onclick = async () => {
+  const score = +b.dataset.v; sending = true; mark(score);
+  try {
+    const r = await fetch("/api/vote", {method: "POST", headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({pin: me.pin, name: me.name, token, score, poll: pollId})});
+    const j = await r.json();
+    if (!r.ok || !j.ok) throw new Error(j.error || "No se pudo enviar.");
+    msg($("vmsg"), `Voto enviado: ${score} (${LNAME[score]}). Puedes cambiarlo mientras la sentadilla siga en revisión.`, "ok");
+    if (navigator.vibrate) navigator.vibrate(30);
+  } catch(e){
+    msg($("vmsg"), e.message, "err"); mark(null);
+    if (/PIN/.test(e.message)) { $("room").classList.add("hidden"); $("join").classList.remove("hidden"); msg($("join-msg"), e.message, "err"); }
+  }
+  sending = false;
+});
+setInterval(() => { if (!$("room").classList.contains("hidden")) poll(); }, 2000);
+if (me.name && me.pin) enter();
+</script>
+</body>
+</html>

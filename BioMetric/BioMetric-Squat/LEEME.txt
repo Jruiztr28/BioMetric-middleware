@@ -1,0 +1,2 @@
+Aqui se guardan las grabaciones hechas con el traje (iniciar_piloto.bat).
+Una subcarpeta por participante (P001, P002...), mas dataset_index.csv y participantes.csv.

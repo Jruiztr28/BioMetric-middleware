@@ -1,0 +1,1 @@
+# Versión solo cámara: no necesita paquetes extra (ni pyzmq). Python 3.9+ y Chrome o Edge.

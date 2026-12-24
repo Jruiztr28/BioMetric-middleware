@@ -1,0 +1,30 @@
+BIOMETRIC - MIDDLEWARE (v12)
+============================
+
+Guia completa, con capturas: el README del repositorio en GitHub
+(https://github.com/Jruiztr28/BioMetric-middleware).
+
+0) Descomprime todo el .zip. No lo abras desde dentro del zip.
+
+WINDOWS (archivos .bat, doble clic)
+1) instalar_requisitos.bat (una sola vez; necesita Python 3 e internet).
+2) Con el traje:   axisneuron-middleware\biometric\iniciar_piloto.bat   -> http://127.0.0.1:8090
+   Sin el traje:   axisneuron-middleware\biometric\probar_sin_traje.bat (Enter = una sentadilla)
+                   y despues iniciar_piloto.bat
+   Con camara:     MediaPipe\iniciar_mediapipe.bat                       -> http://127.0.0.1:8091
+
+MAC (archivos .command, doble clic) y LINUX (archivos .sh, en la terminal)
+1) instalar_requisitos.command  /  ./instalar_requisitos.sh   (crea BioMetric/.venv con pyzmq)
+2) Con el traje:   axisneuron-middleware/biometric/iniciar_piloto.command  /  iniciar_piloto.sh
+   Sin el traje:   probar_sin_traje.command  /  probar_sin_traje.sh  (en otra terminal)
+   Con camara:     MediaPipe/iniciar_mediapipe.command  /  iniciar_mediapipe.sh
+   En Mac, si dice que no se puede abrir: clic derecho > Abrir (solo la primera vez).
+   Axis Neuron solo existe para Windows: en Mac/Linux el traje se recibe desde un PC con Windows
+   (ver README), o se practica con el simulador o con la camara.
+
+Las grabaciones del traje quedan en BioMetric-Squat/ y las de camara en BioMetric-Squat-MediaPipe/
+(una subcarpeta por participante: P001, P002...). Nunca uses nombres: solo codigos.
+
+Las ventanas negras / terminales que se abren son el middleware: dejalas abiertas mientras grabas.
+
+Feliz Navidad y feliz ano nuevo. - Juan

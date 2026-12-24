@@ -1,0 +1,1138 @@
+<!doctype html>
+<html lang="es" data-src="{{SOURCE}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BioMetric · Grabador</title>
+<script>if (document.documentElement.dataset.src === "camara") document.title = "BioMetric · Grabador (solo cámara)";</script>
+<style>
+:root{
+  --bg:#f5f6f4; --panel:#ffffff; --ink:#1d2321; --muted:#5f6b66; --line:#d9dfdb;
+  --accent:#2f6b3f; --accent-ink:#ffffff; --rec:#c0392b; --warn:#a86400; --warn-bg:#fff4e0;
+  --ok-bg:#e8f3eb; --bad-bg:#fbeaea; --stage:#111513;
+  --l0:#2f6b3f; --l1:#7a8f1f; --l2:#b36b00; --l3:#b3261e;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#141816; --panel:#1d2321; --ink:#e7ece9; --muted:#9aa6a0; --line:#323b37;
+        --accent:#5fae73; --accent-ink:#0d130f; --rec:#e5675a; --warn:#f0b35a; --warn-bg:#33291a;
+        --ok-bg:#1f3326; --bad-bg:#3a2220; --stage:#0b0e0c;
+        --l0:#5fae73; --l1:#b5c94a; --l2:#f0a646; --l3:#ef6b5e;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:12px;padding:10px 20px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+header h1{font-size:17px;margin:0;font-weight:650;white-space:nowrap}
+.hdr-logo{display:flex;align-items:center;cursor:pointer;--bm-bg:var(--panel)}
+/* Intro */
+#intro{position:fixed;inset:0;z-index:100;background:radial-gradient(circle at 50% 42%, var(--panel) 0%, var(--bg) 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:38px;cursor:pointer;transition:opacity .5s ease, visibility .5s;--bm-bg:var(--panel)}
+#intro.out{opacity:0;visibility:hidden}
+#intro .press{font-size:15px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);animation:pulse 2.2s ease-in-out infinite}
+#intro .press kbd{font-size:13px;letter-spacing:0}
+#intro .foot{position:absolute;bottom:28px;font-size:12.5px;color:var(--muted);letter-spacing:.06em}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+/* Votación remota */
+.rater.remote{background:var(--ok-bg);border-color:var(--accent)}
+.rater.remote .rname{font-weight:700;font-size:14px;padding:6px 26px 6px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rater.remote.off{opacity:.45}
+.rater.remote .scores button{cursor:default}
+.badge{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--accent)}
+#votebox{position:fixed;inset:0;background:#0009;z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+#votebox .box{background:var(--panel);border-radius:14px;padding:26px 30px;max-width:560px;width:100%;position:relative}
+#votebox .pin{font-size:44px;font-weight:800;letter-spacing:.2em;color:var(--accent)}
+#votebox .url{font-family:ui-monospace,Consolas,monospace;font-size:15px;word-break:break-all;background:var(--bg);padding:8px 10px;border-radius:8px;margin:6px 0}
+#qr{background:#fff;padding:10px;border-radius:10px;display:inline-block;margin-top:8px}
+.tabs{display:flex;gap:4px;background:var(--bg);border-radius:10px;padding:3px}
+.tabs button{border:0;background:none;color:var(--muted);font:inherit;font-weight:600;padding:6px 14px;border-radius:8px;cursor:pointer}
+.tabs button.on{background:var(--panel);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.pill{display:inline-flex;align-items:center;gap:8px;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--ok-bg);color:var(--accent)} .pill.bad{background:var(--bad-bg);color:var(--rec)}
+.spacer{flex:1}
+.helpbtn{border:1px solid var(--accent);color:var(--accent);background:none;border-radius:999px;padding:6px 14px;font:inherit;font-weight:700;cursor:pointer}
+main{display:grid;grid-template-columns:minmax(380px,500px) 1fr;gap:16px;padding:16px;height:calc(100vh - 58px)}
+@media (max-width:950px){main{grid-template-columns:1fr;height:auto}.stage{height:480px}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px;overflow:auto}
+.stage{padding:0;overflow:hidden;position:relative;background:var(--stage);display:flex;flex-direction:column}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--muted);margin:0 0 12px}
+h3{font-size:16px;margin:18px 0 8px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+label{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted)}
+.fhelp{font-size:11.5px;color:var(--muted);opacity:.85}
+input,select,textarea{width:100%;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px}
+textarea{min-height:56px;resize:vertical}
+.full{grid-column:1/-1}
+.big{width:100%;border:0;border-radius:12px;padding:18px;font-size:20px;font-weight:700;cursor:pointer;margin-top:16px;letter-spacing:.5px}
+.big:disabled{opacity:.45;cursor:not-allowed}
+.play{background:var(--accent);color:var(--accent-ink)} .stop{background:var(--rec);color:#fff}
+.row{display:flex;gap:10px;align-items:center}
+.btn{flex:1;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:11px;font:inherit;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.danger{color:var(--rec);border-color:var(--rec)}
+.btn.small{flex:0 0 auto;padding:7px 11px;font-size:13px}
+.timer{font-size:56px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0 2px}
+.recdot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--rec);margin-right:8px;animation:blink 1s infinite}
+@keyframes blink{50%{opacity:.25}}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
+.stat{background:var(--bg);border-radius:8px;padding:8px 10px}
+.stat b{display:block;font-size:19px;font-variant-numeric:tabular-nums}
+.stat span{font-size:12px;color:var(--muted)}
+.warn{background:var(--warn-bg);color:var(--warn);border-radius:8px;padding:9px 12px;margin:6px 0;font-size:14px}
+.okmsg{background:var(--ok-bg);color:var(--accent);border-radius:8px;padding:9px 12px;margin:6px 0;font-size:14px}
+.err{background:var(--bad-bg);color:var(--rec);border-radius:8px;padding:10px 12px;margin-top:12px;font-size:14px;display:none}
+.hint{font-size:12px;color:var(--muted);margin-top:10px}
+kbd{border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;font-size:12px}
+.title{font-size:20px;font-weight:700;margin:0 0 4px}
+.onesquat{background:var(--bg);border-radius:8px;padding:8px 12px;text-align:center;font-weight:600;margin:6px 0 0}
+.hidden{display:none !important}
+/* Versión del traje (axis) o solo cámara (camara): cada una oculta lo que no le aplica */
+html[data-src="camara"] .only-axis, html:not([data-src="camara"]) .only-cam{display:none !important}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.prog{margin-top:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13px;background:var(--bg)}
+.prog .bar{height:8px;border-radius:4px;background:var(--line);overflow:hidden;margin:6px 0}
+.prog .bar i{display:block;height:100%;background:var(--accent)}
+.prog .done{color:var(--accent);font-weight:700}
+.prog .muted{color:var(--muted)}
+.chip{background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:2px 10px;font-size:12.5px}
+.chip.inj{border-color:var(--warn);color:var(--warn)}
+
+/* Calificación */
+.prevs{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
+.prev{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line, #ccc);border-radius:999px;padding:2px 4px 2px 10px;font-size:13px}
+.prev.off{opacity:.4;text-decoration:line-through}
+.prev button{border:0;background:none;cursor:pointer;color:var(--muted);font-size:15px;padding:0 4px}
+.pend{background:var(--ok-bg);border:1px solid var(--accent);border-radius:10px;padding:10px 12px;margin:4px 0 10px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.blindbar{display:flex;align-items:center;gap:8px;background:var(--ok-bg);border:1px solid var(--accent);border-radius:10px;padding:10px 12px}
+.unr{font-size:12px;border:1px dashed var(--muted);border-radius:999px;padding:1px 8px;color:var(--muted)}
+label.inline{flex-direction:row;align-items:center;gap:6px}
+label.inline input{width:auto}
+.raters{display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:8px;margin-top:8px}
+.rater{border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--bg);position:relative}
+.rater input{background:var(--panel);font-weight:600;padding:6px 26px 6px 8px;font-size:14px}
+.rater .x{position:absolute;top:10px;right:12px;border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1}
+.scores{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px}
+.scores button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:7px;padding:7px 0;font:inherit;font-weight:700;cursor:pointer}
+.scores button.on[data-v="0"]{background:var(--l0);border-color:var(--l0);color:#fff}
+.scores button.on[data-v="1"]{background:var(--l1);border-color:var(--l1);color:#fff}
+.scores button.on[data-v="2"]{background:var(--l2);border-color:var(--l2);color:#fff}
+.scores button.on[data-v="3"]{background:var(--l3);border-color:var(--l3);color:#fff}
+.addr{border:1px dashed var(--line);background:none;color:var(--muted);border-radius:10px;font:inherit;font-weight:600;cursor:pointer;min-height:84px}
+.final{display:flex;align-items:center;gap:12px;margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bg)}
+.final .big-l{font-size:30px;font-weight:800;min-width:34px;text-align:center}
+.final .txt{font-size:13px;color:var(--muted)} .final .txt b{color:var(--ink);font-size:15px}
+.scale{font-size:12px;color:var(--muted);margin-top:4px}
+details.guide{margin-top:12px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--bg)}
+details.guide summary{cursor:pointer;font-weight:600;font-size:14px}
+
+/* Tablas */
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;font-size:12px;color:var(--muted);font-weight:600;padding:6px 8px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t tbody tr.click{cursor:pointer} table.t tr.sel td{background:var(--ok-bg)}
+.w{display:inline-block;min-width:24px;text-align:center;border-radius:6px;padding:1px 6px;font-weight:700;color:#fff}
+.w.l0{background:var(--l0)}.w.l1{background:var(--l1)}.w.l2{background:var(--l2)}.w.l3{background:var(--l3)}.w.ln{background:var(--muted)}
+dl.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:13px;margin:12px 0 0}
+dl.meta dt{color:var(--muted)} dl.meta dd{margin:0}
+
+/* Reproductor */
+.ptop{display:flex;align-items:center;gap:10px;padding:10px 14px;color:#dfe6e2;font-size:13px;background:#000a;flex-wrap:wrap}
+.ptop .name{font-weight:700;font-size:14px}
+.ptop label{flex-direction:row;align-items:center;gap:6px;color:#dfe6e2;font-size:13px}
+.ptop input[type=checkbox]{width:auto}
+canvas.pl{flex:1;width:100%;min-height:0;display:block;cursor:grab}
+.pbar{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#000a;color:#dfe6e2;font-size:13px;flex-wrap:wrap}
+.pbar button{border:1px solid #ffffff33;background:#ffffff14;color:#fff;border-radius:7px;padding:5px 10px;font:inherit;font-size:13px;cursor:pointer}
+.pbar button.on{background:#ffffff40}
+.pbar input[type=range]{flex:1;min-width:140px;padding:0;background:none;border:0;accent-color:#5fae73}
+.pbar .t{font-variant-numeric:tabular-nums;min-width:120px;text-align:right}
+.seg{position:relative;height:6px;margin:0 14px 8px;background:#ffffff1a;border-radius:3px}
+.seg i{position:absolute;top:0;bottom:0;background:#5fae73aa;border-radius:3px}
+
+/* Ayuda */
+#help{position:fixed;inset:0;background:#0009;z-index:50;display:flex;align-items:center;justify-content:center;padding:20px}
+#help .box{background:var(--panel);border-radius:14px;width:min(1100px,100%);height:min(88vh,900px);display:grid;grid-template-columns:230px 1fr;overflow:hidden}
+#help nav{background:var(--bg);padding:14px;overflow:auto;border-right:1px solid var(--line)}
+#help nav button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;padding:8px 10px;border-radius:8px;cursor:pointer;margin-bottom:2px}
+#help nav button.on{background:var(--ok-bg);color:var(--accent);font-weight:700}
+#help .content{padding:22px 28px;overflow:auto;position:relative}
+#help .close{position:absolute;top:14px;right:16px;border:0;background:none;font-size:24px;color:var(--muted);cursor:pointer}
+#help .content h2{font-size:22px;text-transform:none;letter-spacing:0;color:var(--ink);margin:0 0 6px}
+#help .content p,#help .content li{max-width:760px}
+#help ol li,#help ul li{margin-bottom:6px}
+.callout{background:var(--warn-bg);color:var(--warn);border-radius:10px;padding:10px 14px;margin:12px 0;max-width:760px}
+.callout.g{background:var(--ok-bg);color:var(--accent)}
+.bodyfig{display:grid;grid-template-columns:260px 1fr;gap:20px;align-items:start}
+@media (max-width:800px){#help .box{grid-template-columns:1fr}#help nav{display:none}.bodyfig{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hdr-logo" id="hdr-logo" title="BioMetric"></div>
+  <div class="tabs">
+    <button id="tab-rec" class="on">Grabar</button>
+    <button id="tab-par">Participantes</button>
+    <button id="tab-lib">Tomas guardadas</button>
+  </div>
+  <span id="pill" class="pill bad"><span class="dot"></span><span id="pilltxt">Conectando…</span></span>
+  <span id="calcpill" class="pill bad hidden"><span class="dot"></span><span id="calctxt"></span></span>
+  <button id="vote-pill" class="pill bad hidden" style="border:0;cursor:pointer" title="Votación remota de fisioterapeutas"><span class="dot"></span><span id="vote-txt"></span></button>
+  <span class="spacer"></span>
+  <button class="helpbtn" id="open-help">? Ayuda / tutorial</button>
+</header>
+
+<!-- ======================= GRABAR ======================= -->
+<main id="page-rec">
+  <section class="card">
+    <div id="posecam" class="only-cam"></div>
+    <div id="v-idle">
+      <div class="camcard only-axis" id="camcard">
+        <div class="row"><b>📷 Calibración con cámara</b><span class="cst" id="cam-state">sin calibrar</span></div>
+        <p class="hint" id="cam-hint">Después de calibrar en Axis Neuron: corrige el rumbo de cada sensor usando la cámara como referencia (MediaPipe).</p>
+        <div class="row">
+          <button class="btn small" id="cam-open">Calibrar con cámara</button>
+          <button class="btn small hidden" id="cam-clear">Quitar corrección</button>
+          <label class="inline hidden" id="cam-rawlbl"><input type="checkbox" id="cam-raw"> ver en vivo sin corregir</label>
+        </div>
+      </div>
+      <h2>Nueva sentadilla</h2>
+      <div class="grid">
+        <label class="full">Participante
+          <div class="row"><select id="subject"></select><button class="btn small" id="go-par">+ Registrar</button></div>
+        </label>
+      </div>
+      <div class="chips" id="pchips"></div>
+      <div class="prog hidden" id="pprog"></div>
+      <div class="grid" style="margin-top:12px">
+        <label style="grid-column:1/-1">Condición de ejecución<select id="condition"></select></label>
+        <label>Posición de brazos
+          <select id="arms"><option>Al frente</option><option>Cruzados al pecho</option><option>Manos en la cadera</option><option>Libre</option></select></label>
+        <label>Calzado<select id="footwear"></select></label>
+        <label>Apertura de pies<select id="stance"></select></label>
+        <label>Carga externa (kg)<input id="external_load_kg" inputmode="decimal" placeholder="0 = peso corporal"></label>
+        <label>Dolor hoy (0–10)<input id="pain_now" inputmode="numeric" placeholder="0 = sin dolor"></label>
+        <label class="full">Operador<input id="operator" placeholder="Nombre de quien graba"></label>
+      </div>
+      <button id="btn-play" class="big play">▶ PLAY</button>
+      <div id="saved" class="okmsg hidden"></div>
+      <p class="hint">Atajo: <kbd>Espacio</kbd> inicia y detiene. La persona debe estar quieta de pie al dar PLAY. ¿Dudas? Botón <b>Ayuda</b> arriba a la derecha.</p>
+    </div>
+
+    <div id="v-rec" class="hidden">
+      <h2><span class="recdot"></span>Grabando</h2>
+      <p class="title" id="rec-name"></p>
+      <p class="onesquat">Una sola sentadilla. Al volver a estar quieto de pie, STOP.</p>
+      <div class="timer" id="timer">0.0 s</div>
+      <div class="stats">
+        <div class="stat"><b id="r-frames">0</b><span>frames</span></div>
+        <div class="stat"><b id="r-sync">no</b><span>marca de sync</span></div>
+        <div class="stat"><b id="r-fps">–</b><span>Hz en vivo</span></div>
+      </div>
+      <div class="row"><button class="btn" id="btn-sync">Marca de sincronización <kbd>S</kbd> (opcional)</button></div>
+      <button id="btn-stop" class="big stop">■ STOP</button>
+      <p class="hint"><a href="#" id="btn-cancel">Cancelar sin guardar</a> (si se dio PLAY por error).</p>
+    </div>
+
+    <div id="v-review" class="hidden">
+      <h2>Revisión y calificación</h2>
+      <p class="title" id="rev-name"></p>
+      <div class="stats">
+        <div class="stat"><b id="q-sq">–</b><span>duración sentadilla (s)</span></div>
+        <div class="stat"><b id="q-depth">–</b><span>bajada de cadera (cm)</span></div>
+        <div class="stat"><b id="q-squats">–</b><span>sentadillas detectadas</span></div>
+        <div class="stat"><b id="q-fps">–</b><span>frecuencia (Hz)</span></div>
+        <div class="stat"><b id="q-drop">–</b><span>frames perdidos</span></div>
+        <div class="stat"><b id="q-dur">–</b><span>duración toma (s)</span></div>
+      </div>
+      <div id="q-msgs"></div>
+
+      <h2 style="margin-top:16px">Etiqueta de calidad de ejecución · fisioterapeutas</h2>
+      <div id="raters"></div>
+      <div class="scale">0 Correcta · 1 Leve · 2 Moderada · 3 Severa. Los nombres se conservan para las siguientes tomas.
+        ¿No hay fisios hoy? Guarda sin puntajes y califícala después en <b>Tomas guardadas</b>.</div>
+      <div class="final"><span class="big-l" id="final-l">–</span><span class="txt" id="final-txt">Sin puntajes todavía.</span></div>
+      <details class="guide"><summary>Criterio de sentadilla correcta y guía de alteraciones (no modifica la etiqueta)</summary><div id="guide-mini"></div></details>
+
+      <label style="margin-top:12px">Observaciones<textarea id="notes" placeholder="Qué se vio, si algo salió raro…"></textarea></label>
+      <div class="row" style="margin-top:14px">
+        <button class="btn danger" id="btn-discard">Descartar</button>
+        <button class="btn primary" id="btn-save" style="flex:2">✓ Guardar sentadilla</button>
+      </div>
+      <p class="hint">A la derecha se reproduce esta sentadilla: arrastra para girar, rueda para zoom. Las descartadas se guardan en <code>_descartadas/</code>.</p>
+    </div>
+    <div id="err" class="err"></div>
+  </section>
+  <section class="card stage"><div id="player-rec" style="flex:1;display:flex;flex-direction:column;min-height:0"></div></section>
+</main>
+
+<!-- ======================= PARTICIPANTES ======================= -->
+<main id="page-par" class="hidden">
+  <section class="card">
+    <div class="row" style="justify-content:space-between"><h2 style="margin:0">Participantes registrados</h2>
+      <button class="btn small primary" id="par-new">+ Nuevo participante</button></div>
+    <table class="t" style="margin-top:10px"><thead><tr><th>Código</th><th>Sexo</th><th>Edad</th><th>IMC</th><th>Lesiones previas</th></tr></thead>
+      <tbody id="par-body"></tbody></table>
+    <p class="hint" id="par-empty">Aún no hay participantes.</p>
+    <div class="callout" style="margin-top:16px">Usa <b>códigos</b> (P001, P002…), no nombres. La lista que relaciona código y nombre se guarda aparte, con los consentimientos firmados, y no se sube a ningún repositorio.</div>
+  </section>
+  <section class="card">
+    <h2 id="par-title">Nuevo participante</h2>
+    <form id="par-form" class="grid" onsubmit="return false"></form>
+    <div class="row" style="margin-top:16px"><button class="btn primary" id="par-save">Guardar participante</button></div>
+    <div id="par-msg" class="hidden"></div>
+  </section>
+</main>
+
+<!-- ======================= TOMAS GUARDADAS ======================= -->
+<main id="page-lib" class="hidden">
+  <section class="card">
+    <div id="lib-list">
+      <h2>Sentadillas guardadas</h2>
+      <div class="row" style="margin-bottom:10px"><input id="filter" placeholder="Filtrar (ej. P001, VALGO)"><button class="btn small" id="btn-refresh">Actualizar</button></div>
+      <div class="row" style="gap:16px;margin-bottom:8px;flex-wrap:wrap">
+        <label class="inline"><input type="checkbox" id="only-unrated"> Solo sin calificar</label>
+        <label class="inline"><input type="checkbox" id="show-disc"> Mostrar descartadas</label>
+      </div>
+      <div class="okmsg hidden" id="lib-done"></div>
+      <div class="pend hidden" id="lib-pend"></div>
+      <table class="t"><thead><tr><th>Toma</th><th>Etiqueta</th><th>Fisios</th><th>Duración</th></tr></thead><tbody id="tbody"></tbody></table>
+      <p class="hint" id="lib-empty">Aún no hay sentadillas guardadas.</p>
+      <dl class="meta hidden" id="meta"></dl>
+    </div>
+    <div id="blind-head" class="blindbar hidden">
+      <div><b id="blind-title">Panel ciego</b><div class="hint" id="blind-sub"></div></div>
+      <span class="spacer"></span>
+      <button class="btn small" id="blind-skip">Saltar</button>
+      <button class="btn small" id="blind-exit">Salir del panel</button>
+    </div>
+    <div id="lib-rate" class="hidden">
+      <h2 style="margin-top:14px" id="lib-rate-h">Calificar esta toma</h2>
+      <div id="lib-raters"></div>
+      <div class="scale">0 Correcta · 1 Leve · 2 Moderada · 3 Severa. Si un fisio ya había calificado con el mismo nombre, su puntaje se reemplaza.</div>
+      <div class="final"><span class="big-l" id="lib-final-l">–</span><span class="txt" id="lib-final-txt">Sin puntajes todavía.</span></div>
+      <div class="row" id="lib-vote-row" style="margin-top:10px;flex-wrap:wrap">
+        <button class="btn small" id="lib-vote">📱 Publicar esta toma en la votación remota</button><span class="hint" id="lib-vote-st"></span>
+      </div>
+      <details class="guide"><summary>Criterio de sentadilla correcta y guía de alteraciones (no modifica la etiqueta)</summary><div id="guide-mini2"></div></details>
+      <label style="margin-top:10px">Observación de la calificación (opcional)<textarea id="lib-notes" placeholder="Qué vieron los fisios…"></textarea></label>
+      <div class="row" style="margin-top:12px"><button class="btn primary" id="lib-save" style="flex:2">✓ Guardar calificación</button></div>
+      <div id="lib-msg" class="hidden"></div>
+    </div>
+    <div id="lib-err" class="err"></div>
+  </section>
+  <section class="card stage"><div id="player-lib" style="flex:1;display:flex;flex-direction:column;min-height:0"></div></section>
+</main>
+
+<!-- ======================= INTRO ======================= -->
+<div id="intro" role="dialog" aria-label="BioMetric">
+  <div id="intro-logo"></div>
+  <div class="press">Presiona <kbd>cualquier tecla</kbd> o haz clic para continuar</div>
+  <div class="foot">Línea de investigación BioMetric · Semillero Protos · Universidad Nacional de Colombia</div>
+</div>
+
+<!-- ======================= VOTACIÓN REMOTA ======================= -->
+<div id="votebox" class="hidden">
+  <div class="box">
+    <button class="close" id="close-vote" title="Cerrar" style="position:absolute;top:12px;right:14px;border:0;background:none;font-size:24px;color:var(--muted);cursor:pointer">×</button>
+    <h2 style="margin-bottom:6px">Votación remota de fisioterapeutas</h2>
+    <p class="hint" style="margin-top:0">Los fisios virtuales abren este enlace en el celular, escriben su nombre y el PIN, y votan cada sentadilla mientras está en revisión. Sus votos aparecen en la calificación con la marca 📱.</p>
+    <div class="row" style="align-items:flex-start;gap:20px;flex-wrap:wrap">
+      <div style="flex:1;min-width:230px">
+        <div class="hint">PIN de la sesión</div><div class="pin" id="vote-pin">––––</div>
+        <div class="hint">Enlace para fisios fuera del laboratorio</div><div class="url" id="vote-url">—</div>
+        <div class="hint">En la misma red Wi‑Fi del laboratorio</div><div class="url" id="vote-lan">—</div>
+      </div>
+      <div id="qr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======================= AYUDA ======================= -->
+<div id="help" class="hidden">
+  <div class="box">
+    <nav id="help-nav"></nav>
+    <div class="content"><button class="close" id="close-help" title="Cerrar">×</button><div id="help-body"></div>
+      <p class="hint" id="app-version" style="margin-top:18px;text-align:right"></p></div>
+  </div>
+</div>
+
+<template id="help-src">
+<section data-t="Inicio rápido" data-src="camara">
+  <h2>Inicio rápido (versión solo cámara)</h2>
+  <p>Esta versión graba la sentadilla <b>sin el traje</b>: una cámara y <b>MediaPipe Pose</b> (Google) detectan 33 puntos del cuerpo y el programa los convierte al <b>mismo esqueleto de Axis Neuron</b> (59 huesos, 354 canales, orden YXZ). Por eso todo lo demás es igual: una sentadilla por toma, calificación de los fisioterapeutas, votación remota, tomas guardadas, ángulos y normalización a 101 puntos.</p>
+  <ol>
+    <li>Doble clic en <code>MediaPipe\iniciar_mediapipe.bat</code>. Se abre el navegador en <code>http://127.0.0.1:8091</code>.</li>
+    <li>Arriba a la izquierda, <b>Encender cámara</b> (la primera vez el navegador pide permiso). Ubica la cámara como dice la sección 2.</li>
+    <li><b>Registra al participante</b> con su <b>estatura</b>: el esqueleto se escala a esa estatura.</li>
+    <li>Con la persona de pie y quieta unos segundos, y luego 2–3 sentadillas de prueba, la app aprende la profundidad y la inclinación de la cámara (sección 3). Revisa que el muñeco imite a la persona.</li>
+    <li>Graba: PLAY → una sentadilla → STOP → calificación → Guardar.</li>
+  </ol>
+  <div class="callout">Las tomas van a una base de datos aparte, <code>BioMetric-Squat-MediaPipe</code>, para no mezclarlas con las del traje. Cada <code>.json</code> dice <code>"source": "mediapipe"</code> y el índice tiene la columna <code>source</code>.</div>
+</section>
+
+<section data-t="Inicio rápido" data-src="axis">
+  <h2>Inicio rápido</h2>
+  <p>El sistema graba <b>una sentadilla por toma</b>, la califican los fisioterapeutas y se guarda en dos formas: en fotogramas (lo que llegó del traje) y normalizada a 101 puntos (0–100 % del movimiento) para la IA.</p>
+  <ol>
+    <li><b>Antes de que llegue la persona:</b> abre Axis Neuron, conecta el traje y revisa <i>Settings → Broadcasting</i> (ver «Problemas comunes»).</li>
+    <li>Doble clic en <code>biometric\iniciar_piloto.bat</code>. Debe aparecer la píldora verde «Traje transmitiendo · 120 Hz».</li>
+    <li><b>Registra al participante</b> (pestaña Participantes) y verifica el consentimiento.</li>
+    <li><b>Coloca las IMUs</b> y calibra en Axis Neuron (secciones 2 y 3).</li>
+    <li>Revisa en el visor que el muñeco imite a la persona y que los cuadros verdes (IMUs) estén donde van en el cuerpo.</li>
+    <li>Graba: PLAY → una sentadilla → STOP → calificación → Guardar.</li>
+  </ol>
+</section>
+
+<section data-t="1. Registro del participante">
+  <h2>1. Registro del participante</h2>
+  <p>Se llena <b>una sola vez por persona</b>, en la pestaña <b>Participantes</b>. Estos datos permiten luego filtrar la base de datos (por sexo, edad, lesiones, nivel deportivo…) según el proyecto del semillero.</p>
+  <div class="callout">Sin «Consentimiento informado firmado = Sí» el sistema no deja grabar. Usa códigos (P001…), nunca nombres.</div>
+  <table class="t" id="help-fields"><thead><tr><th style="width:34%">Campo</th><th>Qué poner</th></tr></thead><tbody></tbody></table>
+  <h3>Datos de cada toma</h3>
+  <table class="t"><tbody>
+    <tr><td><b>Condición</b></td><td>Qué se le pidió a la persona. En los archivos se guarda el código:
+      <ul style="margin:4px 0 0;padding-left:18px">
+        <li><code>CORRECTA</code>: técnica de referencia (criterios de la sección 6).</li>
+        <li><code>VALGO_RODILLA</code>: se le pide dejar que las rodillas se vayan hacia adentro.</li>
+        <li><code>TALONES_ELEVADOS</code>: se le pide llevar el peso a la punta de los pies y despegar los talones.</li>
+        <li><code>FLEXION_LUMBAR</code>: se le pide redondear la espalda baja («meter la cola») en el fondo.</li>
+        <li><code>TRONCO_INCLINADO</code>: se le pide llevar el pecho muy adelante, con la espalda recta.</li>
+        <li><code>LIBRE</code>: sin ninguna instrucción, como la hace normalmente (grabarla antes que las demás).</li>
+      </ul></td></tr>
+    <tr><td><b>Posición de brazos</b></td><td>Mantener la misma en todas las tomas de un protocolo (recomendado: al frente).</td></tr>
+    <tr><td><b>Calzado</b></td><td>El calzado cambia la dorsiflexión del tobillo y la posición del talón: regístralo siempre.</td></tr>
+    <tr><td><b>Apertura de pies</b></td><td>Ancho de hombros por defecto.</td></tr>
+    <tr><td><b>Carga externa</b></td><td>kg de barra o peso adicional. 0 = solo peso corporal.</td></tr>
+    <tr><td><b>Dolor hoy</b></td><td>Escala 0–10 antes de empezar. Si hay dolor ≥ 4, consultar con el fisioterapeuta antes de grabar.</td></tr>
+  </tbody></table>
+</section>
+
+<section data-t="2. Colocación de las IMUs" data-src="axis">
+  <h2>2. Colocación de las IMUs</h2>
+  <p>Cada IMU mide la <b>orientación del segmento</b> donde está (muslo, pierna, pie…). Axis Neuron combina esas orientaciones con las <b>medidas del cuerpo</b> para calcular dónde están las articulaciones. Por eso en el visor:</p>
+  <ul>
+    <li>los <b>puntos blancos</b> son <b>articulaciones</b> (cadera, rodilla, tobillo…);</li>
+    <li>los <b>cuadros verdes</b> muestran <b>dónde va cada IMU</b> en el cuerpo (mitad del muslo, mitad de la pierna, dorso del pie…). Actívalos con la casilla «IMUs».</li>
+  </ul>
+  <div class="callout g">Para que lo que se ve coincida con la persona real: (1) cada IMU firme en su segmento, (2) medidas corporales correctas en Axis Neuron, (3) calibración bien hecha.</div>
+  <div class="bodyfig">
+    <svg viewBox="0 0 240 420" role="img" aria-label="Ubicación de las 17 IMUs del cuerpo">
+      <g stroke="currentColor" stroke-width="3" fill="none" stroke-linecap="round" opacity=".55">
+        <circle cx="120" cy="32" r="18"/><path d="M120 50V70M120 70V200M120 70L82 80M120 70L158 80M82 80L74 140M74 140L68 196M68 196L64 222M158 80L166 140M166 140L172 196M172 196L176 222M120 200L98 206M120 200L142 206M98 206L94 300M94 300L92 382M92 382L74 396M142 206L146 300M146 300L148 382M148 382L166 396"/>
+      </g>
+      <g fill="#2fbf63" stroke="#0b3" stroke-width="1">
+        <rect x="114" y="18" width="12" height="12"/><rect x="114" y="104" width="12" height="12"/><rect x="114" y="190" width="12" height="12"/>
+        <rect x="93" y="69" width="12" height="12"/><rect x="135" y="69" width="12" height="12"/>
+        <rect x="72" y="104" width="12" height="12"/><rect x="156" y="104" width="12" height="12"/>
+        <rect x="64" y="174" width="12" height="12"/><rect x="164" y="174" width="12" height="12"/>
+        <rect x="60" y="204" width="12" height="12"/><rect x="168" y="204" width="12" height="12"/>
+        <rect x="89" y="226" width="12" height="12"/><rect x="139" y="226" width="12" height="12"/>
+        <rect x="87" y="306" width="12" height="12"/><rect x="141" y="306" width="12" height="12"/>
+        <rect x="76" y="384" width="12" height="12"/><rect x="152" y="384" width="12" height="12"/>
+      </g>
+      <g font-size="10" fill="currentColor" font-family="system-ui">
+        <text x="132" y="28">1</text><text x="132" y="114">2</text><text x="132" y="200">3</text>
+        <text x="94" y="66">4</text><text x="142" y="66">4</text><text x="56" y="114">5</text><text x="172" y="114">5</text>
+        <text x="48" y="184">6</text><text x="180" y="184">6</text><text x="46" y="214">7</text><text x="184" y="214">7</text>
+        <text x="75" y="236">8</text><text x="155" y="236">8</text><text x="73" y="316">9</text><text x="157" y="316">9</text>
+        <text x="62" y="410">10</text><text x="160" y="410">10</text>
+      </g>
+    </svg>
+    <table class="t"><thead><tr><th>#</th><th>Segmento</th><th>Dónde va</th></tr></thead><tbody>
+      <tr><td>1</td><td>Cabeza</td><td>Banda en la cabeza, sensor atrás/arriba, sin que se deslice.</td></tr>
+      <tr><td>2</td><td>Espalda alta</td><td>Entre las escápulas (columna torácica media).</td></tr>
+      <tr><td>3</td><td>Pelvis / cadera<br><span class="hint">(«Hips» en Axis Neuron)</span></td><td><b>Por detrás, sobre el sacro</b>, centrada en la columna, en la correa de cintura. <b>Es la única IMU que Axis Neuron usa para la pelvis.</b> Las bases de los costados de la cintura solo conectan los cables de las piernas. Ver el recuadro de abajo.</td></tr>
+      <tr><td>4</td><td>Hombros</td><td>Sobre cada escápula.</td></tr>
+      <tr><td>5</td><td>Brazos</td><td>Cara lateral, en la mitad del brazo.</td></tr>
+      <tr><td>6</td><td>Antebrazos</td><td>Dorso del antebrazo, cerca de la muñeca.</td></tr>
+      <tr><td>7</td><td>Manos</td><td>Dorso de la mano (guante).</td></tr>
+      <tr><td>8</td><td>Muslos</td><td>Correa grande (L, 50 cm) en el <b>tercio superior del muslo</b>, justo debajo del pliegue del glúteo; el sensor en la <b>cara lateral</b> (manual del Perception Neuron 2.0).</td></tr>
+      <tr><td>9</td><td>Piernas</td><td>Correa mediana (M, 38 cm) <b>justo debajo de la rodilla</b>; el sensor al <b>frente de la tibia</b>, no sobre el gemelo. Si la persona tiene molestia en la tuberosidad de la tibia (p. ej. Osgood), bájala 2–3 cm.</td></tr>
+      <tr><td>10</td><td>Pies</td><td>Correa pequeña (S, 28 cm) alrededor del pie; el sensor en el <b>dorso del pie</b>, sobre el empeine.</td></tr>
+    </tbody></table>
+  </div>
+  <p class="hint">La figura es una vista de frente: los sensores <b>2</b> (espalda alta) y <b>3</b> (pelvis) van <b>por detrás</b>, sobre la columna.</p>
+  <div class="callout">
+    <b>IMU de la pelvis (cadera): va en el sacro</b>
+    <ul style="margin:6px 0 0">
+      <li><b>Comprobado con el traje (30 nov 2026):</b> de las bases de la correa de cintura, la única que Axis Neuron toma para la pelvis es la del <b>sacro</b>. Coincide con el mapa de sensores, que tiene <b>un solo punto en la pelvis</b> (17 sensores del cuerpo + el accesorio).</li>
+      <li><b>Bases de los costados de la cadera</b> (las del manual, págs. 5–6): ahí se conectan los cables en espiral que bajan a los muslos. <b>No aportan datos a la pelvis, pero no se quitan:</b> sin ellas se pierden los sensores de muslos, piernas y pies. El hub va adelante, en el centro de la correa.</li>
+      <li><b>Punto exacto:</b> centrada sobre la columna, en la zona plana del <b>sacro</b>. Para ubicarla, palpa los dos «hoyuelos» de la espalda baja (espinas ilíacas posterosuperiores): la IMU va en el centro, entre ellos, o 1–2 cm por debajo.</li>
+      <li><b>No en la zona lumbar:</b> si queda arriba, sobre L3–L5, en la sentadilla mide la flexión de la columna lumbar y no la pelvis. Eso corre la cadera y confunde la flexión de cadera con la del tronco.</li>
+      <li><b>Firme y plana:</b>
+        <ul>
+          <li>La correa ajustada a la altura de las crestas ilíacas, sobre la piel o sobre ropa ceñida, nunca sobre la pretina, un cinturón o una hebilla (el metal altera el magnetómetro).</li>
+          <li>La IMU plana, sin inclinarse hacia un lado, y bien encajada en su base: si se ven los contactos dorados, la base está vacía.</li>
+        </ul></li>
+      <li><b>Orientación:</b> la que muestra el diagrama de sensores de Axis Neuron (hacia dónde apunta el conector). Si queda girada, Axis Neuron ve la pelvis girada; la calibración con cámara lo corrige, pero es mejor ponerla bien desde el principio.</li>
+      <li><b>Comprobación rápida:</b> con la persona quieta de pie, en el visor la pelvis debe verse de frente y nivelada. En la sentadilla, la cadera debe bajar sin girar ni inclinarse hacia un lado.</li>
+    </ul>
+  </div>
+  <h3>Reglas para una lectura óptima</h3>
+  <ul>
+    <li><b>Traje: Perception Neuron 2.0</b> (hub con cable, Axis Neuron 3.8). Con hasta 17–18 sensores transmite a 120 Hz; con 32 baja a 60 Hz. La posición exacta y la orientación de cada sensor (hacia dónde apunta el conector) siguen el manual y el diagrama del propio Axis Neuron para tu configuración.</li>
+    <li><b>Siempre el mismo sensor en el mismo sitio.</b> Marca cada Neuron con su posición (p. ej. «MI» = muslo izquierdo) para que, si uno falla, se sepa cuál es y los datos de distintos días sean comparables.</li>
+    <li>Correas firmes: el sensor no debe girar ni deslizarse sobre la piel o la ropa al hacer la sentadilla.</li>
+    <li>Preferir superficies óseas planas (tibia, sacro, dorso del pie) a vientres musculares que cambian de forma.</li>
+    <li>Lejos de metal y campos magnéticos: celulares, llaves, cinturones con hebilla, estructuras metálicas, computadores portátiles. El magnetómetro se distorsiona y el muñeco «gira solo».</li>
+    <li>Las IMUs de las piernas son las más importantes para la sentadilla: muslos, piernas, pies y pelvis.</li>
+  </ul>
+</section>
+
+<section data-t="3. Medidas y calibración" data-src="axis">
+  <h2>3. Medidas corporales y calibración en Axis Neuron</h2>
+  <h3>Medidas del cuerpo</h3>
+  <p>Axis Neuron usa las medidas de la persona para el largo de cada segmento. Si no se actualizan, el muñeco tendrá las proporciones de otra persona y las articulaciones no caerán donde deben. Ingresa en Axis Neuron, en la sección de tamaño corporal (<i>Body Size</i>), la estatura y, si la pide, cada medida segmentaria. Registra las mismas medidas en la ficha del participante (muslo, pierna, pie). <b>Pierna</b> es solo de la rodilla al tobillo (epicóndilo lateral → maléolo lateral): en un adulto mide más o menos lo mismo que el muslo (≈ 24–25 % de la estatura, unos 40–45 cm para 1,74 m). La ficha avisa si una medida no es coherente con la estatura.</p>
+  <h3>Calibración (cada sesión y cada vez que se reacomode el traje)</h3>
+  <ol>
+    <li><b>Steady pose:</b> quieto mientras Axis Neuron toma la referencia.</li>
+    <li><b>A-pose:</b> de pie, brazos a los lados con las palmas contra los muslos, pies paralelos.</li>
+    <li><b>T-pose:</b> brazos abiertos a 90°, palmas hacia el piso.</li>
+    <li><b>S-pose:</b> rodillas flexionadas unos 45°, brazos al frente paralelos al piso. <b>Es la pose más importante para la rodilla</b>: ahí Axis Neuron aprende hacia dónde se dobla cada rodilla. Una persona (idealmente el fisio) vigila de frente que <b>cada rodilla quede sobre el 2.º–3.er dedo de su pie</b>, ni hacia adentro ni hacia afuera, y que los pies no se muevan.</li>
+  </ol>
+  <p>Sigue el orden y las instrucciones que muestre tu versión de Axis Neuron.</p>
+  <h3>Antes de calibrar: lugar y postura</h3>
+  <ul>
+    <li><b>Lugar sin metal cerca</b>, porque cada IMU usa un magnetómetro para saber hacia dónde «mira». Lo ideal es al aire libre, sobre pasto o tierra, a varios metros de carros, postes, rejas, bancas metálicas y paredes con estructura. En un salón, en el centro y lejos de mesas metálicas, computadores, fuentes y motores. El portátil, a 2 m o más de la persona.</li>
+    <li><b>Calibrar y grabar en el mismo punto y mirando hacia el mismo lado.</b> Si el campo magnético está distorsionado, girar el cuerpo cambia el error. Marca con cinta dónde van los pies y hacia dónde se mira.</li>
+    <li>Pies marcados con cinta: paralelos, al ancho de cadera, rótulas al frente. Sin celulares, llaves ni cinturones.</li>
+  </ul>
+  <h3>Después de calibrar: toma de prueba (obligatoria)</h3>
+  <p>Haz una sentadilla de prueba y dale STOP. El programa calcula los ángulos anatómicos y revisa la calibración. Si aparece un aviso amarillo de <b>«la IMU de la pierna parece girada … de rumbo»</b> o de <b>crosstalk</b>, <b>no grabes todavía</b>: descarta, revisa correas, aléjate del metal y recalibra. Solo empieza cuando la toma de prueba salga sin esos avisos. Repite la prueba (o recalibra) <b>cada 5 tomas</b>: los estudios de validación del Perception Neuron recalibran así de seguido porque el rumbo deriva con el tiempo.</p>
+  <div class="callout">Si el aviso sale <b>siempre en la misma pierna</b> aunque recalibres y cambies de lugar, intercambia la IMU de la pierna izquierda con la de la derecha y recalibra. Si el aviso cambia de lado, el problema es ese sensor (magnetómetro descalibrado o dañado): sepáralo y repórtalo.</div>
+  <div class="callout">Recalibra si: el muñeco aparece inclinado estando la persona derecha, los pies «flotan» o se hunden, la cabeza o el tronco giran solos, o tras ~10–15 minutos de uso o cada bloque de tomas.</div>
+  <h3>Esqueleto real (opcional, recomendado)</h3>
+  <p>Para que el visor use exactamente los huesos y largos de Axis Neuron: en Axis Neuron, graba unos segundos con la persona ya medida y calibrada y exporta a <b>BVH</b> (con <i>Displacement</i>). Guarda el archivo como <code>biometric\esqueleto_axis.bvh</code>. <code>iniciar_piloto.bat</code> lo usa automáticamente si existe.</p>
+</section>
+
+<section data-t="3b. Calibración con cámara" data-src="axis">
+  <h2>3b. Calibración con cámara (MediaPipe)</h2>
+  <p>Axis Neuron suele acertar la <b>inclinación</b> de cada sensor (usa la gravedad), pero el <b>rumbo</b> —hacia dónde apunta alrededor de la vertical— depende de la brújula de cada Neuron, y con metal cerca cada uno «ve» un norte distinto. Eso es lo que hace que la rodilla «se abra», el tronco se tuerza o los brazos apunten mal aunque la calibración de Axis Neuron haya salido bien.</p>
+  <p>La calibración con cámara usa una cámara frontal como <b>patrón</b>: MediaPipe Pose (Google) detecta el cuerpo en el video, el programa compara la dirección de cada segmento con la del traje durante una rutina corta y calcula cuánto está girado el rumbo de cada sensor. Desde que se aplica, la vista en vivo, la reproducción, la votación remota y los ángulos de cada toma salen corregidos.</p>
+  <h3>Cómo se hace (1 minuto)</h3>
+  <ol>
+    <li>Calibra primero en Axis Neuron, en el mismo sitio donde se va a grabar.</li>
+    <li>Cámara (webcam USB, la del portátil o un celular como webcam) <b>de frente a la persona, a la altura de la cadera, a ~3 m</b>: deben verse de la cabeza a los pies. Buena luz y nadie más en el cuadro.</li>
+    <li>Botón <b>Calibrar con cámara</b> → <b>Encender cámara</b> (el navegador pide permiso) → espera los tres puntos verdes → marca <b>qué calibrar</b> (ver abajo) → <b>Iniciar rutina</b>.</li>
+    <li>Con todo marcado son 11 ejercicios (unos 3 minutos y medio). En cada uno la app <b>primero explica qué hacer</b> (en pantalla y en voz alta) y, apenas termina de hablar, hace una <b>cuenta regresiva de 5 s</b> para que la persona se ponga en posición y después <b>graba 10 s</b> (arriba aparece «● Grabando»). Lo que pasa durante la explicación y la cuenta no se usa. Los ejercicios: quieto con los pies paralelos · brazos al frente · brazos en cruz · <b>giro del tronco</b>: brazos cruzados sobre el pecho, pies quietos y paralelos apuntando a la cámara, girar el tronco a la derecha y a la izquierda (dos veces) · subir la rodilla derecha y luego la izquierda (dos veces cada una) · abrir cada pierna hacia el lado · girar las puntas de los pies hacia afuera sobre los talones · tres sentadillas lentas con brazos al frente · quieto. Si a la persona le cuesta el equilibrio, puede apoyar una mano en el espaldar de una silla <b>a su lado</b> (que no tape las piernas). Al final la app muestra cuánto estaba girado el <b>tronco respecto a la cadera</b> estando de pie, antes y después de corregir: después debe quedar cerca de 0° (si Axis Neuron mostraba a la persona «siempre torcida», antes saldrá un valor grande, p. ej. 90°).</li>
+    <li>Revisa la tabla: cada segmento sale como <b>Bien</b> (coincide con la cámara), <b>Corregido</b> (estaba girado; se indica cuántos grados) o <b>Revisar</b> (aun corrigiendo no coincide: correa suelta, sensor en otra posición o calibración de Axis mal hecha → arréglalo y repite). → <b>Aplicar corrección</b>.</li>
+  </ol>
+  <h3>Calibrar solo una parte</h3>
+  <p>En la ventana de la cámara, en <b>«¿Qué calibrar?»</b>, se marcan las partes según lo que se vea mal en Axis Neuron: <b>Cadera (pelvis)</b>, <b>Tronco y cabeza</b>, <b>Hombros (escápulas)</b>, <b>Brazos y manos</b>, <b>Piernas (muslos y canillas)</b> y <b>Pies</b>. La rutina trae solo los ejercicios de lo marcado:</p>
+  <table class="t"><thead><tr><th>Parte</th><th>Ejercicios que agrega</th></tr></thead><tbody>
+    <tr><td><i>Siempre</i></td><td>Quieto al inicio y al final (referencia de los pies) y 3 sentadillas (sincronizan la cámara con el traje y dan la escala de profundidad).</td></tr>
+    <tr><td>Cadera (pelvis)</td><td>Giro del tronco.</td></tr>
+    <tr><td>Tronco y cabeza</td><td>Giro del tronco.</td></tr>
+    <tr><td>Hombros (escápulas)</td><td>T de frente · subir y bajar los hombros · T girado 45° a cada lado · de lado a cada lado.</td></tr>
+    <tr><td>Brazos y manos</td><td>T de frente · bajar y subir los brazos por los lados · T girado 45° a cada lado · de lado a cada lado (brazos al frente, arriba y abajo).</td></tr>
+    <tr><td>Piernas</td><td>Subir cada rodilla y abrir cada pierna al lado.</td></tr>
+    <tr><td>Pies</td><td>Puntas de los pies afuera.</td></tr>
+  </tbody></table>
+  <h3>Hombros y brazos: dirección completa, desde varios ángulos</h3>
+  <p>Si en T el muñeco sale con un hombro subido y el otro caído, o con los brazos inclinados, el problema no es el rumbo (hacia dónde apunta alrededor de la vertical): el sensor está <b>mal puesto o mal calibrado</b> y Axis Neuron ve el segmento inclinado. Para hombros, brazos y antebrazos la cámara corrige la <b>dirección completa</b> del segmento, no solo el rumbo. Los sensores de las <b>escápulas</b> (hombros) se corrigen aparte del tronco: son los que deciden de dónde salen los brazos.</p>
+  <ul>
+    <li>Una cámara fija ve mal la profundidad. Por eso la persona <b>gira</b>: de frente, 45° a la derecha, de lado, 45° a la izquierda y de lado por la izquierda. Lo que de frente queda «hacia la cámara», girado queda en el plano de la imagen.</li>
+    <li>Antes de empezar, marca en el piso con cinta la posición de los pies <b>de frente (0°)</b>, <b>45°</b> y <b>90°</b> a cada lado. La persona gira con los pies, no solo el tronco.</li>
+    <li>En la tabla, hombros y brazos muestran «rumbo» y «dirección» (cuántos grados se corrigió la dirección del segmento).</li>
+    <li>Con brazos al frente, que es como se hacen las sentadillas, y en T, la corrección queda a ~1° (simulación). En otras poses puede quedar hasta ~10°.</li>
+  </ul>
+  <ul>
+    <li>Por ejemplo, <b>solo pies</b> son 4 ejercicios (unos 80 s), <b>hombros y brazos</b> 10 (unos 3 min) y <b>todo</b> 16 (unos 5 min).</li>
+    <li>Las partes <b>no marcadas no se corrigen</b>: en la tabla salen como «No elegido» y solo sirven de referencia.</li>
+    <li>Si ya había una corrección activa, las partes no marcadas <b>la conservan</b>: se puede corregir primero todo y después solo los pies cuando Axis Neuron los «quiebre».</li>
+    <li>Si se <b>recalibra Axis Neuron</b>, la corrección anterior deja de valer: repite la rutina completa, o quita la corrección y calibra las partes que se vean mal.</li>
+  </ul>
+  <p><b>Pies «quebrados».</b> A veces Axis Neuron deja un pie inclinado o girado sin sentido. En los momentos quietos de la rutina el pie está apoyado en el piso, así que se sabe cómo debe estar: plano y apuntando hacia donde la cámara ve el talón→punta. Con eso se corrige el pie completo (inclinación y rumbo), no solo el rumbo. En la tabla aparece cuánto estaba girado e inclinado. Si un pie sale muy inclinado (más de ~25°), revisa además que el sensor esté firme sobre el empeine.</p>
+  <div class="callout">La corrección vale <b>mientras no se recalibre Axis Neuron ni se cambie de lugar</b>. Si recalibras, repite la rutina. Si un sensor sale «Corregido» con más de ~60°, revisa también su colocación: corregir no reemplaza poner bien el traje.</div>
+  <p>La primera vez MediaPipe se descarga de internet (unos 10 MB). Para usarlo sin internet, corre una vez <code>descargar_mediapipe.bat</code> con internet. En la tabla de cada toma queda <code>camera_corrected = sí/no</code>; los datos crudos del traje siempre se guardan también.</p>
+</section>
+
+<section data-t="2. Cámara: ubicación" data-src="camara">
+  <h2>2. Cámara: ubicación, luz y ropa</h2>
+  <ul>
+    <li><b>Ángulo:</b> lo ideal es <b>de frente con un giro de 30–45°</b> (en diagonal). De frente puro la flexión de rodilla y cadera queda en la profundidad, que es lo que peor mide MediaPipe; de lado puro una pierna tapa a la otra. En diagonal se ven las dos piernas y la flexión queda casi en el plano de la imagen.</li>
+    <li><b>Altura y distancia:</b> cámara a la altura de la cadera (≈ 1 m), a 2,5–3,5 m. Deben verse de la cabeza a los pies <b>también en lo más bajo de la sentadilla</b>, con margen.</li>
+    <li><b>Fija:</b> trípode o soporte firme. Si la cámara se mueve después de empezar, la app vuelve a aprender la inclinación (tarda unos segundos de pie).</li>
+    <li><b>Luz:</b> buena y pareja, sin contraluz (no ventanas detrás de la persona). Fondo despejado, nadie más en el cuadro.</li>
+    <li><b>Ropa:</b> ajustada y que contraste con el fondo; los pies a la vista (talón y punta). Evita ropa ancha en rodillas y cadera.</li>
+    <li><b>Cámara:</b> 30 cuadros/s o más. El cuadro «Cuadros/s ≥ 20» debe estar marcado; si no, cierra otros programas o usa el PC con tarjeta gráfica.</li>
+    <li>Deja la ventana del navegador <b>visible</b> mientras se graba: si se minimiza, el navegador detiene la cámara.</li>
+  </ul>
+</section>
+
+<section data-t="3. Profundidad y nivelación" data-src="camara">
+  <h2>3. Antes de grabar: profundidad, nivelación y huesos</h2>
+  <p>No hay calibración con rutina: la app se ajusta sola con lo que ve, <b>fuera de las tomas</b> (durante una toma queda fijo):</p>
+  <table class="t"><thead><tr><th style="width:28%">Qué</th><th>Cómo lo aprende</th></tr></thead><tbody>
+    <tr><td><b>Nivelación de la cámara</b></td><td>Con la persona <b>de pie y derecha</b>, la línea tobillos → hombros es la vertical. Así se corrige si la cámara está inclinada (si no, el tronco y las tibias saldrían inclinados).</td></tr>
+    <tr><td><b>Longitud de los huesos</b></td><td>Muslos, piernas, tronco, brazos y antebrazos, de pie. Como un hueso no cambia de largo, la profundidad de rodillas, tobillos, codos y muñecas se corrige con <code>|dz| = √(L² − dx² − dy²)</code> y se combina con la de MediaPipe.</td></tr>
+    <tr><td><b>Escala de profundidad</b></td><td>MediaPipe comprime la profundidad. Con 2–3 sentadillas de prueba la app busca la escala que deja los huesos del mismo largo en todo el movimiento.</td></tr>
+  </tbody></table>
+  <p>En el panel de la cámara: «Huesos medidos» marcado y, debajo, la profundidad (×1,3–1,6 es lo normal) y la nivelación. Antes de la primera toma de cada participante: 5 s quieto de pie + 2–3 sentadillas de prueba.</p>
+  <h3>Qué mide bien y qué no</h3>
+  <ul>
+    <li><b>Bien:</b> flexión de rodilla y cadera, dorsiflexión del tobillo, inclinación del tronco, bajada de la cadera y el ritmo de la sentadilla.</li>
+    <li><b>Modelado, no medido:</b> la inclinación de la <b>pelvis</b> (la cámara solo ve la línea de las caderas; se asume que la pelvis toma el 30 % de la inclinación del tronco), la columna (repartida entre sus 4 vértebras) y los dedos (siguen a la mano).</li>
+    <li><b>Con cuidado:</b> el valgo/varo de rodilla y la rotación de los segmentos dependen de la profundidad; úsalos como indicio, no como medida fina. Los avisos del traje sobre el rumbo de las IMUs no aparecen aquí; si la rotación sale inestable queda anotado en el <code>.json</code> (<code>quality.camera_notes</code>) sin marcar la toma.</li>
+    <li>La vista en vivo va ~0,25 s atrasada: los puntos se suavizan con los cuadros de antes y de después (sin desfase en la toma guardada). Al dar STOP la app espera ese tiempo antes de cerrar la toma.</li>
+  </ul>
+</section>
+
+<section data-t="4. Protocolo de captura">
+  <h2>4. Protocolo de captura</h2>
+  <ol>
+    <li>Selecciona al participante y completa los datos de la toma (condición, brazos, calzado, carga, dolor, operador).</li>
+    <li>La persona <b>quieta de pie</b> en el centro del área, pies a la apertura elegida.<span class="only-cam"> Debe verse completa en la cámara durante toda la toma.</span></li>
+    <li><b>PLAY</b> (o barra espaciadora).</li>
+    <li>(Opcional) Si se graba video, gesto de sincronización (salto corto) y tecla <kbd>S</kbd>.</li>
+    <li><b>Una sola sentadilla</b>, a ritmo natural, lo más profunda que pueda con buena técnica (o según la condición inducida).</li>
+    <li>Queda quieta de pie → <b>STOP</b>.</li>
+    <li>Revisa el panel: <b>1 sentadilla detectada</b>, frames perdidos cerca de 0 %, sin avisos amarillos. Si hay avisos: Descartar y repetir.</li>
+    <li>Revisa la reproducción a la derecha (puedes girarla, verla lenta, de frente o de lado).</li>
+    <li>Calificación de los fisioterapeutas → <b>Guardar sentadilla</b>.</li>
+  </ol>
+  <p>Recomendado: descanso de 30–60 s entre tomas. Las tomas de cada condición se numeran solas (<code>P001_CORRECTA_01</code>, <code>_02</code>…); además, cada toma guarda <code>subject_rep</code>, su número de orden entre todas las sentadillas de esa persona.</p>
+  <div class="callout g"><b>Meta por participante: mínimo 10 sentadillas correctas válidas</b>, es decir, tomas de la condición CORRECTA que los fisios califican con 0. Debajo del participante aparece el avance (p. ej. 7 / 10) y el nombre del siguiente archivo. Si una toma CORRECTA queda con etiqueta 1–3 se guarda igual, pero no cuenta para la meta: graba otra.</div>
+</section>
+
+<section data-t="5. Calificación">
+  <h2>5. Calificación por fisioterapeutas</h2>
+  <ul>
+    <li>Cada fisioterapeuta (o grupo) tiene un recuadro con su nombre (editable) y marca un puntaje: <b>0 Correcta · 1 Leve · 2 Moderada · 3 Severa</b>.</li>
+    <li><b>Etiqueta final = promedio, redondeado al entero más cercano</b> (los empates suben: 0,5 → 1). Así una sentadilla solo queda «0» si la mayoría la ve correcta.</li>
+    <li>La etiqueta es un único número: significa lo mismo aunque otro día vengan más o menos fisioterapeutas.</li>
+    <li>Para no influirse entre sí: cada uno decide su puntaje por su cuenta (p. ej., en papel) antes de marcarlo.</li>
+  </ul>
+  <div class="callout g">La «Guía de alteraciones» es solo una referencia: no cambia ningún puntaje ni la etiqueta.</div>
+</section>
+
+<section data-t="5b. Votación remota">
+  <h2>5b. Votación remota (fisios virtuales)</h2>
+  <p>Es un programa aparte (<code>votacion_remota.bat</code>): si se cae o no se abre, la grabación sigue funcionando igual.</p>
+  <ol>
+    <li>Con el grabador abierto, doble clic en <code>biometric\votacion_remota.bat</code>. Aparece arriba la píldora «📱 Votación».</li>
+    <li>Haz clic en esa píldora: muestra el <b>PIN</b>, el <b>enlace</b> y un código QR. Compártelos por la videollamada o el chat.</li>
+    <li>Cada fisio virtual abre el enlace en el celular, escribe su nombre (o el de su grupo) y el PIN una sola vez.</li>
+    <li>Al dar STOP, la sentadilla se publica sola en los celulares: la pueden ver en 3D y votar 0–3. Pueden cambiar su voto hasta que se guarde o descarte la toma.</li>
+    <li>Los votos llegan a la calificación como tarjetas 📱 y entran al promedio. Con la × se puede excluir un voto.</li>
+  </ol>
+  <div class="callout">Para que funcione fuera del laboratorio hace falta <code>cloudflared.exe</code> en la carpeta <code>biometric</code> (descarga gratuita, ver README). Sin él, solo funciona con celulares conectados al mismo Wi‑Fi.</div>
+</section>
+
+<section data-t="5c. Calificar después">
+  <h2>5c. Calificar después (tomas guardadas)</h2>
+  <p>Si el día de la captura no hay fisioterapeutas, se graba igual: en la revisión se da <b>✓ Guardar sentadilla</b> sin marcar puntajes. La toma queda «sin calificar» y se califica otro día en la pestaña <b>Tomas guardadas</b>.</p>
+  <ol>
+    <li><b>Una por una:</b> en Tomas guardadas, marca «Solo sin calificar», elige una toma, mírala en 3D a la derecha y marca los puntajes de cada fisio. Luego, <b>✓ Guardar calificación</b>.</li>
+    <li><b>Panel ciego (recomendado):</b> botón <b>▶ Calificar pendientes con el panel</b>. Muestra las tomas sin calificar <b>en orden aleatorio y sin participante ni condición</b> («Sentadilla 3 de 12»), para que la condición pedida no influya en el puntaje. Al guardar pasa sola a la siguiente; «Saltar» la deja pendiente.</li>
+    <li><b>Fisios a distancia:</b> con <code>votacion_remota.bat</code> abierto, cada toma se publica en los celulares (en el panel ciego, sola y con el título neutro). Sus votos llegan como tarjetas 📱, igual que en vivo.</li>
+  </ol>
+  <ul>
+    <li>Se puede completar una toma ya calificada (p. ej. sumar un fisio más). Si alguien con el <b>mismo nombre</b> vuelve a calificar, su puntaje se <b>reemplaza</b>. Con la × de «Ya calificada» se quita un puntaje.</li>
+    <li>La etiqueta se recalcula con todos los puntajes (promedio redondeado, igual que en vivo) y se actualiza <code>dataset_index.csv</code>.</li>
+    <li>Cada puntaje guarda <b>cuándo</b> se dio (<code>en_vivo</code> o <code>diferida</code>, con fecha y hora) y cada cambio queda en <code>label_history</code> del <code>.json</code>. La columna <code>label_timing</code> del índice dice si la toma se calificó en vivo, después o mixta.</li>
+  </ul>
+  <div class="callout">Para comparar con la calificación en vivo, conviene que el panel diferido vea la sentadilla igual que en vivo: el mismo modelo 3D y la misma ventana de la sentadilla (la reproducción ya la marca).</div>
+</section>
+
+<section data-t="6. Correcta y alteraciones">
+  <h2>6. Sentadilla correcta y guía de alteraciones</h2>
+  <h3>Criterio de sentadilla correcta: rangos admisibles</h3>
+  <p>Valores para sentadilla con peso corporal, tomados de las referencias de abajo. Los ángulos de flexión se miden desde la posición de pie (0° = extendida). Son la guía para inducir y reconocer cada condición; el puntaje lo decide el fisioterapeuta.</p>
+  <div id="ranges-full"></div>
+  <h3>Alteraciones y su peso</h3>
+  <p>Peso sugerido según la evidencia de su relación con lesiones futuras. <b>Es una referencia para los fisioterapeutas; no modifica sus puntajes ni la etiqueta.</b> Cuando aparecen varias alteraciones, el puntaje global lo decide el fisioterapeuta.</p>
+  <div id="guide-full"></div>
+  <p class="hint">Escala del peso: 0 = no asociado a lesión · 1 = compensación o limitación de movilidad, riesgo bajo · 2 = asociado a sobrecarga o lesión con evidencia indirecta · 3 = evidencia prospectiva de mayor riesgo de lesión.</p>
+  <h3>Referencias</h3>
+  <ol style="font-size:13px">
+    <li>Hewett TE, et al. Biomechanical measures of neuromuscular control and valgus loading of the knee predict ACL injury risk in female athletes. <i>Am J Sports Med</i>. 2005;33(4):492–501.</li>
+    <li>Myer GD, et al. High knee abduction moments are common risk factors for patellofemoral pain and ACL injury in girls. <i>Br J Sports Med</i>. 2015;49:118–122.</li>
+    <li>Backman LJ, Danielson P. Low range of ankle dorsiflexion predisposes for patellar tendinopathy in junior elite basketball players: a 1-year prospective study. <i>Am J Sports Med</i>. 2011;39(12):2626–2633.</li>
+    <li>Macrum E, et al. Effect of limiting ankle-dorsiflexion range of motion on lower extremity kinematics and muscle-activation patterns during a squat. <i>J Sport Rehabil</i>. 2012;21(2):144–150.</li>
+    <li>Callaghan JP, McGill SM. Intervertebral disc herniation: studies on a porcine model exposed to highly repetitive flexion/extension motion with compressive force. <i>Clin Biomech</i>. 2001;16(1):28–37.</li>
+    <li>Fry AC, Smith JC, Schilling BK. Effect of knee position on hip and knee torques during the barbell squat. <i>J Strength Cond Res</i>. 2003;17(4):629–633.</li>
+    <li>Schoenfeld BJ. Squatting kinematics and kinetics and their application to exercise performance. <i>J Strength Cond Res</i>. 2010;24(12):3497–3506.</li>
+    <li>Salem GJ, et al. Bilateral kinematic and kinetic analysis of the squat exercise after anterior cruciate ligament reconstruction. <i>Arch Phys Med Rehabil</i>. 2003;84(8):1211–1216.</li>
+    <li>Cook G, Burton L, Hoogenboom B. Pre-participation screening: the use of fundamental movements as an assessment of function – Part 1. <i>N Am J Sports Phys Ther</i>. 2006;1(2):62–72.</li>
+  </ol>
+</section>
+
+<section data-t="7. Qué se guarda">
+  <h2>7. Qué se guarda y cómo</h2>
+  <p class="only-cam callout">Versión solo cámara: todo va a <code>BioMetric-Squat-MediaPipe</code>. Los archivos son los mismos; «lo que llegó del traje» es aquí el esqueleto calculado desde la cámara (30 cuadros/s aprox.), y el <code>.json</code> guarda la configuración de la cámara en <code>camera_source</code> (escala de profundidad, nivelación, estatura usada).</p>
+  <p>Todo queda en la carpeta <code>BioMetric-Squat</code>, con una subcarpeta por participante. Cada sentadilla guardada produce varios archivos con el mismo nombre base (<code>P001_CORRECTA_01</code>).</p>
+  <table class="t"><thead><tr><th>Archivo</th><th>Qué tiene</th></tr></thead><tbody>
+    <tr><td><code>dataset_index.csv</code></td><td>El archivo para cargar y filtrar la base de datos: <b>una fila por sentadilla</b> con la etiqueta final, el promedio, los puntajes de cada fisio, la condición, todos los datos del participante (columnas <code>p_…</code>: sexo, edad, IMC, lesiones…), los datos de la toma y los nombres de sus archivos de 101 puntos.</td></tr>
+    <tr><td><code>participantes.csv</code> y <code>P001/sujeto.json</code></td><td>La ficha completa de cada participante (una sola vez por persona).</td></tr>
+    <tr><td><code>…_norm101.csv</code></td><td><b>Matriz para la IA</b>: 101 filas (0, 1 … 100 % de la sentadilla) × todos los canales del traje (posición y rotación de cada hueso), más <code>pct</code> y <code>t_s</code> (tiempo real de cada %).</td></tr>
+    <tr><td><code>…_vel101.csv</code></td><td>La misma matriz con las velocidades de cada canal (cm/s y °/s).</td></tr>
+    <tr><td><code>…_calc_norm101.csv</code></td><td>Calculation Data de Axis Neuron en la misma ventana, también en 101 puntos.</td></tr>
+    <tr><td><code>….json</code></td><td>Todo el detalle: etiqueta, puntaje de cada fisio (nombre, puntaje, presencial o remota, en vivo o después y cuándo), historial de cambios de la calificación (<code>label_history</code>), copia de la ficha del participante, datos de la toma, calidad y método de normalización.</td></tr>
+    <tr><td><code>….bvh</code>, <code>…_bvh.csv</code>, <code>…_calc.csv</code></td><td>Los fotogramas a 120 Hz, para repetir la sentadilla en 3D o recalcular. <code>_bvh.csv</code> es siempre lo que llegó del traje.</td></tr>
+    <tr><td><code>…_bvh_corr.csv</code>, <code>…_raw.bvh</code></td><td>Solo si había calibración con cámara: <code>_bvh_corr.csv</code> son los fotogramas corregidos (de ahí salen el <code>.bvh</code> y los ángulos <code>_angles*.csv</code>); <code>_raw.bvh</code> es la reproducción sin corregir. El <code>.json</code> guarda la corrección usada (<code>camera_calibration</code>) y cada calibración aplicada queda en <code>_calibracion_camara/</code>.</td></tr>
+  </tbody></table>
+  <p>La etiqueta es <b>un solo número</b> por sentadilla (0–3); los puntajes individuales de los fisios quedan aparte como respaldo, en el <code>.json</code> y en la columna <code>rater_scores</code> del índice.</p>
+</section>
+
+<section data-t="Problemas comunes" data-src="camara">
+  <h2>Problemas comunes (versión solo cámara)</h2>
+  <table class="t"><tbody>
+    <tr><td><b>«No se pudo cargar MediaPipe»</b></td><td>Necesita internet la primera vez. Para trabajar sin internet, corre una vez <code>descargar_mediapipe.bat</code> (con internet).</td></tr>
+    <tr><td><b>El navegador no pide permiso de cámara</b></td><td>Abre la app en <code>http://127.0.0.1:8091</code> (no con la IP de la red). Revisa el candado de la barra de direcciones → Cámara → Permitir.</td></tr>
+    <tr><td><b>«Cámara en uso»</b></td><td>Cierra Zoom/Meet/Teams u otra pestaña que use la cámara. Si hay varias, elige la correcta en la lista.</td></tr>
+    <tr><td><b>Pocos cuadros/s</b></td><td>MediaPipe usa la tarjeta gráfica (GPU) si puede; si sale «CPU», cierra programas o baja la resolución. Por debajo de 20 cuadros/s la toma sale con aviso.</td></tr>
+    <tr><td><b>El muñeco tiembla o salta</b></td><td>Más luz, ropa ajustada y que se vea el cuerpo completo. Que nadie pase por delante de la cámara.</td></tr>
+    <tr><td><b>El tronco o las tibias salen inclinados de pie</b></td><td>La nivelación aún no se aprendió o la cámara se movió: persona quieta, derecha, unos 5 s.</td></tr>
+    <tr><td><b>Error WinError 10013 / 10048</b></td><td>Otro programa usa el puerto 8091. Cierra ventanas negras viejas o ejecuta <code>taskkill /IM python.exe /F</code>.</td></tr>
+  </tbody></table>
+</section>
+<section data-t="Problemas comunes" data-src="axis">
+  <h2>Problemas comunes</h2>
+  <table class="t"><tbody>
+    <tr><td><b>Píldora roja «Sin datos del traje»</b></td><td>En Axis Neuron, <i>Settings → Broadcasting</i>: TCP/UDP = <b>UDP</b>, Udp Ips = <b>127.0.0.1</b>, BVH <b>Enable</b> con ServerPort 7001 y <b>ClientPort 7002</b>, formato Binary. El middleware escucha en el 7002.</td></tr>
+    <tr><td><b>Sin Calculation Data</b></td><td>Calculation <b>Enable</b>; Axis Neuron lo envía al puerto <b>7006</b>.</td></tr>
+    <tr><td><b>«354 canales» sale 180</b></td><td>Falta activar <i>Displacement</i> en <i>Output Format</i> de Axis Neuron. Sin él no se detecta la sentadilla.</td></tr>
+    <tr><td><b>Error WinError 10013 / 10048</b></td><td>Otro programa usa el puerto. Cierra ventanas negras viejas o ejecuta <code>taskkill /IM python.exe /F</code>.</td></tr>
+    <tr><td><b>El muñeco no imita bien</b></td><td>Revisa correas, medidas corporales y recalibra. Aleja celulares y metal.</td></tr>
+    <tr><td><b>Las rodillas del muñeco «se abren» en la sentadilla y la persona no las abre</b></td><td>Casi siempre es una IMU de muslo o pierna con el rumbo (heading) desviado: interferencia magnética, una correa que se giró o una S-pose con las rodillas fuera de la línea de los pies. De pie no se nota porque el error queda como un giro alrededor del hueso. Al doblar la rodilla, ese giro saca la rodilla hacia afuera. El programa lo detecta al dar STOP (aviso «parece girada … de rumbo») y guarda también ángulos de rodilla corregidos en <code>_angles.csv</code>, pero lo correcto es recalibrar en un sitio sin metal y repetir.</td></tr>
+    <tr><td><b>Probar sin traje</b></td><td>Cierra Axis Neuron y usa <code>probar_sin_traje.bat</code>; Enter en su ventana = una sentadilla.</td></tr>
+  </tbody></table>
+</section>
+</template>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+<script src="/logo.js"></script>
+<script src="/player.js"></script>
+<script src="/camara.js"></script>
+<script src="/pose_cam.js"></script>
+<script>
+/* ===================================================================== *
+ *  Página
+ * ===================================================================== */
+const $ = id => document.getElementById(id);
+const SESSION = ["condition","arms","footwear","stance","external_load_kg","pain_now","operator"];
+const LNAME = {0:"Correcta",1:"Leve",2:"Moderada",3:"Severa"};
+const INJ = {injury_ankle_foot:"tobillo/pie", injury_knee:"rodilla", injury_hip:"cadera", injury_spine:"lumbar", injury_other:"otra", surgery:"cirugía"};
+let state = null, schema = null, participants = [], lastSavedName = null;
+const playerRec = new Player($("player-rec"), false), playerLive = (() => { const h = document.createElement("div");
+  h.style.cssText = "flex:1;display:flex;flex-direction:column;min-height:0"; $("player-rec").parentNode.appendChild(h); return new Player(h, true); })();
+const liveHost = playerLive.cv.parentNode;
+const playerLib = new Player($("player-lib"), false);
+
+function store(k, v){ try{ localStorage.setItem("bm_"+k, v); }catch(e){} }
+function load(k){ try{ return localStorage.getItem("bm_"+k); }catch(e){ return null; } }
+async function api(path, body){
+  const r = await fetch(path, {method: body===undefined ? "GET":"POST", headers:{"Content-Type":"application/json"}, body: body===undefined ? undefined : JSON.stringify(body)});
+  const j = await r.json();
+  if (!r.ok || j.ok === false) throw new Error(j.error || ("HTTP "+r.status));
+  return j;
+}
+function showErr(e){ const el=$("err"); el.textContent = e ? e.message || e : ""; el.style.display = e ? "block":"none"; }
+const tname = i => `${i.subject} · ${i.condition} · ${String(i.trial).padStart(2,"0")}`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const roundHalfUp = x => Math.floor(x + 0.5);
+
+/* ---------- vista en vivo ---------- */
+let es = null, liveReady = false;
+async function startLive(){
+  liveReady = false;
+  try { const r = await fetch("/api/hierarchy"); if (!r.ok) throw 0; liveReady = playerLive.setHierarchy(await r.text(), "En vivo"); } catch(e){}
+  if (!liveReady){ setTimeout(startLive, 1500); return; }
+  if (es) es.close();
+  es = new EventSource("/api/stream" + ($("cam-raw").checked ? "?raw=1" : ""));
+  let n = -1;
+  es.onmessage = e => { const m = JSON.parse(e.data);
+    if (n >= 0 && m.channels.length !== n){ es.close(); startLive(); return; }   // cambió el formato: recargar jerarquía
+    n = m.channels.length; playerLive.push(m.channels); };
+  es.onerror = () => { es.close(); setTimeout(startLive, 1500); };
+}
+
+/* ---------- participantes ---------- */
+function partChips(p){
+  if (!p) return "";
+  const inj = Object.entries(INJ).filter(([k]) => p[k] === "Sí").map(([,v]) => `<span class="chip inj">${v}</span>`).join("");
+  return `<span class="chip">${esc(p.sex)}</span><span class="chip">${esc(p.age_years)} años</span><span class="chip">${esc(p.height_cm)} cm · ${esc(p.weight_kg)} kg · IMC ${esc(p.bmi)}</span>` +
+    `<span class="chip">${esc(p.activity_level)}</span>` + (inj || `<span class="chip">sin lesiones previas</span>`) +
+    (p.consent !== "Sí" ? `<span class="chip inj">SIN CONSENTIMIENTO</span>` : "");
+}
+async function loadParticipants(){
+  try { participants = (await api("/api/participants")).participants; } catch(e){ participants = []; }
+  const cur = $("subject").value || load("subject") || "";
+  $("subject").innerHTML = `<option value="">— elegir —</option>` + participants.map(p => `<option>${esc(p.id)}</option>`).join("");
+  if (participants.some(p => p.id === cur)) $("subject").value = cur;
+  $("pchips").innerHTML = partChips(participants.find(p => p.id === $("subject").value)); loadProgress();
+  $("par-body").innerHTML = participants.map(p => `<tr class="click" data-id="${esc(p.id)}"><td><b>${esc(p.id)}</b></td><td>${esc(p.sex)}</td><td>${esc(p.age_years)}</td><td>${esc(p.bmi)}</td>
+    <td>${Object.entries(INJ).filter(([k]) => p[k] === "Sí").map(([,v]) => v).join(", ") || "—"}</td></tr>`).join("");
+  $("par-empty").classList.toggle("hidden", participants.length > 0);
+  document.querySelectorAll("#par-body tr").forEach(tr => tr.onclick = () => fillParticipant(participants.find(p => p.id === tr.dataset.id)));
+}
+function buildParticipantForm(){
+  $("par-form").innerHTML = schema.participant.map(f => {
+    const full = ["text","id"].includes(f.type) && f.key !== "id" ? " full" : "";
+    const input = f.type === "select"
+      ? `<select name="${f.key}"><option value="">—</option>${f.options.map(o => `<option>${esc(o)}</option>`).join("")}</select>`
+      : `<input name="${f.key}" ${f.type==="number" ? 'inputmode="decimal"' : ""} autocomplete="off">`;
+    return `<label class="${full}">${esc(f.label)}${f.required ? " *" : ""}${input}<span class="fhelp">${esc(f.help || "")}</span></label>`;
+  }).join("");
+  $("help-fields").querySelector("tbody").innerHTML = schema.participant.map(f =>
+    `<tr><td><b>${esc(f.label)}</b>${f.required ? " *" : ""}</td><td>${esc(f.help || "")}${f.options ? `<br><span class="fhelp">Opciones: ${f.options.map(esc).join(" · ")}</span>` : ""}</td></tr>`).join("");
+}
+function fillParticipant(p){
+  $("par-title").textContent = p ? `Editar ${p.id}` : "Nuevo participante";
+  for (const f of schema.participant){ const el = $("par-form").elements[f.key]; el.value = p ? (p[f.key] ?? "") : ""; el.readOnly = !!p && f.key === "id"; }
+  $("par-msg").className = "hidden";
+}
+$("par-new").onclick = () => fillParticipant(null);
+$("par-save").onclick = async () => {
+  const data = {}; for (const f of schema.participant) data[f.key] = $("par-form").elements[f.key].value;
+  try { const r = await api("/api/participant", data);
+    $("par-msg").className = "okmsg"; $("par-msg").textContent = `Guardado: ${r.participant.id} (IMC ${r.participant.bmi}).`;
+    store("subject", r.participant.id); $("subject").value = r.participant.id; await loadParticipants(); fillParticipant(r.participant);
+  } catch(e){ $("par-msg").className = "err"; $("par-msg").style.display = "block"; $("par-msg").textContent = e.message; }
+};
+$("subject").onchange = () => { store("subject", $("subject").value); $("pchips").innerHTML = partChips(participants.find(p => p.id === $("subject").value)); loadProgress(); };
+$("go-par").onclick = () => { tab("par"); fillParticipant(null); };
+
+/* ---------- calificación (presencial + remota) ----------
+   Un mismo panel sirve para la revisión en vivo y para calificar tomas ya guardadas. */
+let voteInfo = null;
+function savedNames(){
+  let r; try { r = JSON.parse(load("raters") || "null") || []; } catch(e){ r = []; }
+  return r.length ? r : [{name:"Fisio 1"},{name:"Fisio 2"},{name:"Fisio 3"}];
+}
+function makePanel(box, finalL, finalTxt){
+  const P = {raters: [], remote: [], excluded: new Set(), existing: [], removed: new Set()};
+  P.reset = (existing) => { P.raters = savedNames().map(r => ({name: r.name, score: ""})); P.remote = []; P.excluded = new Set();
+    P.existing = existing || []; P.removed = new Set(); P.render(); };
+  const persist = () => store("raters", JSON.stringify(P.raters.map(r => ({name: r.name}))));
+  // Puntajes de esta sesión (presenciales con puntaje + remotos no excluidos)
+  P.scores = () => P.raters.filter(r => r.score !== "").map(r => ({name: r.name, score: r.score, source: "presencial"}))
+    .concat(P.remote.filter(v => !P.excluded.has(v.name)).map(v => ({name: "📱 " + v.name, score: String(v.score), source: "remota"})));
+  // Lo que quedará guardado: puntajes anteriores (menos quitados o re-calificados por el mismo nombre) + los nuevos
+  P.combined = () => { const now = P.scores(), names = new Set(now.map(d => d.name.trim().toLowerCase()));
+    return P.existing.filter(d => !P.removed.has(d.name) && !names.has(d.name.trim().toLowerCase())).concat(now); };
+  P.setRemote = votes => { const key = JSON.stringify(votes.map(v => [v.name, v.score]));
+    if (key !== JSON.stringify(P.remote.map(v => [v.name, v.score]))){ P.remote = votes; P.render(); } };
+  P.render = () => {
+    const prev = P.existing.length ? `<div class="prevs"><span class="hint">Ya calificada:</span> ${P.existing.map((d, i) =>
+        `<span class="prev ${P.removed.has(d.name) ? "off" : ""}" title="${esc(d.when === "diferida" ? "calificación posterior" : "en vivo")}${d.rated_at ? " · " + esc(d.rated_at) : ""}">${esc(d.name)}: <b>${d.score}</b>
+         <button data-p="${i}" title="${P.removed.has(d.name) ? "Mantener" : "Quitar"} este puntaje">${P.removed.has(d.name) ? "↺" : "×"}</button></span>`).join("")}</div>` : "";
+    box.innerHTML = prev + `<div class="raters">` + P.raters.map((r, i) => `
+      <div class="rater" data-i="${i}"><input value="${esc(r.name)}" aria-label="Nombre del fisio o grupo"><button class="x" title="Quitar">×</button>
+        <div class="scores">${[0,1,2,3].map(v => `<button data-v="${v}" class="${String(v)===r.score?"on":""}" title="${LNAME[v]}">${v}</button>`).join("")}</div></div>`).join("") +
+      P.remote.map((v, i) => `<div class="rater remote ${P.excluded.has(v.name) ? "off" : ""}" data-r="${i}"><div class="rname" title="${esc(v.name)}">📱 ${esc(v.name)}</div>
+        <button class="x" title="${P.excluded.has(v.name) ? "Incluir" : "Excluir"} este voto">${P.excluded.has(v.name) ? "↺" : "×"}</button>
+        <div class="scores">${[0,1,2,3].map(sv => `<button class="${sv===v.score?"on":""}" data-v="${sv}" disabled>${sv}</button>`).join("")}</div></div>`).join("") +
+      `<button class="addr">+ Añadir fisio / grupo</button></div>`;
+    box.querySelectorAll(".prev button").forEach(b => b.onclick = () => { const n = P.existing[+b.dataset.p].name;
+      P.removed.has(n) ? P.removed.delete(n) : P.removed.add(n); P.render(); });
+    box.querySelectorAll(".rater:not(.remote)").forEach(el => { const i = +el.dataset.i;
+      el.querySelector("input").oninput = e => { P.raters[i].name = e.target.value; persist(); };
+      el.querySelector(".x").onclick = () => { P.raters.splice(i, 1); persist(); P.render(); };
+      el.querySelectorAll(".scores button").forEach(b => b.onclick = () => { P.raters[i].score = P.raters[i].score === b.dataset.v ? "" : b.dataset.v; P.render(); }); });
+    box.querySelectorAll(".rater.remote").forEach(el => { const v = P.remote[+el.dataset.r];
+      el.querySelector(".x").onclick = () => { P.excluded.has(v.name) ? P.excluded.delete(v.name) : P.excluded.add(v.name); P.render(); }; });
+    box.querySelector(".addr").onclick = () => { P.raters.push({name: `Fisio ${P.raters.length+1}`, score: ""}); persist(); P.render();
+      const ins = box.querySelectorAll(".rater:not(.remote) input"); ins[ins.length-1].select(); };
+    const all = P.combined(), s = all.map(r => +r.score), nRemote = all.filter(r => r.source === "remota").length;
+    if (!s.length){ finalL.textContent = "–"; finalL.style.color = ""; finalTxt.textContent = "Sin puntajes todavía."; return; }
+    const mean = s.reduce((x,y)=>x+y,0)/s.length, lab = Math.min(3, roundHalfUp(mean)), miss = P.raters.filter(r => r.score === "").length;
+    finalL.textContent = lab; finalL.style.color = `var(--l${lab})`;
+    finalTxt.innerHTML = `<b>Etiqueta final: ${LNAME[lab]}</b><br>Promedio ${mean.toFixed(2)} de ${s.length} puntaje(s)${nRemote ? ` (${nRemote} remotos)` : ""}, redondeado al entero más cercano${miss ? ` · ${miss} sin puntaje` : ""}`;
+  };
+  return P;
+}
+const revPanel = makePanel($("raters"), $("final-l"), $("final-txt"));
+// Votos remotos: se leen a través del grabador (que nunca se bloquea por esto): durante la revisión
+// en vivo o mientras una toma guardada está publicada para calificar después.
+async function pollRemote(){
+  let r; try { r = await (await fetch("/api/remote")).json(); } catch(e){ r = {available: false}; }
+  voteInfo = r.available ? r : null;
+  $("vote-pill").classList.toggle("hidden", !r.available);
+  if (r.available){ $("vote-pill").className = "pill " + (r.public_url ? "ok" : "bad");
+    $("vote-txt").textContent = `📱 Votación · PIN ${r.pin}` + (r.poll_open ? ` · ${r.votes.length} voto(s)` : ""); }
+  const now = r.available && r.poll_open ? r.votes : [];
+  if (state === "review") revPanel.setRemote(now);
+  else if (libPoll) libPanel.setRemote(now);
+  libVoteUI();
+}
+function showVoteBox(){
+  if (!voteInfo) return;
+  $("vote-pin").textContent = voteInfo.pin;
+  $("vote-url").textContent = voteInfo.public_url || "Sin enlace público (falta cloudflared.exe o no hay internet)";
+  $("vote-lan").textContent = (voteInfo.lan_urls || []).join("  ·  ") || "—";
+  const target = voteInfo.public_url || (voteInfo.lan_urls || [])[0];
+  $("qr").innerHTML = "";
+  if (target && window.QRCode){ new QRCode($("qr"), {text: target, width: 180, height: 180}); } else $("qr").classList.toggle("hidden", !target);
+  $("votebox").classList.remove("hidden");
+}
+$("vote-pill").onclick = showVoteBox;
+$("close-vote").onclick = () => $("votebox").classList.add("hidden");
+$("votebox").onclick = e => { if (e.target.id === "votebox") $("votebox").classList.add("hidden"); };
+
+/* ---------- calibración con cámara ---------- */
+let camActive = null;
+function camStatus(c){
+  if (!c) return;
+  const on = !!c.active, el = $("cam-state");
+  el.className = "cst" + (on ? " on" : "");
+  const n = on ? Object.keys(c.corrected || {}).length : 0;
+  el.textContent = on ? `corrección activa · ${c.applied_at.slice(11,16)}` : "sin calibrar";
+  $("cam-hint").textContent = on
+    ? (n ? `Se corrigen ${n} segmento(s). Diferencia cámara ↔ traje: ${c.error_before_deg}° → ${c.error_after_deg}°. Si recalibras Axis Neuron, repite la rutina.`
+         : "Todos los sensores coincidían con la cámara.")
+    : "Después de calibrar en Axis Neuron: corrige el rumbo de cada sensor usando la cámara como referencia (MediaPipe).";
+  $("cam-clear").classList.toggle("hidden", !on); $("cam-rawlbl").classList.toggle("hidden", !on);
+  if (camActive !== null && camActive !== on && es){ es.close(); startLive(); }
+  camActive = on;
+}
+$("cam-open").onclick = () => BMCam.open();
+$("cam-clear").onclick = async () => { if (!confirm("¿Quitar la corrección de la cámara? Las próximas tomas se guardan tal como llegan del traje.")) return;
+  try { camStatus((await api("/api/camcal/clear", {})).camcal); } catch(e){ showErr(e); } };
+$("cam-raw").onchange = () => { if (es) es.close(); startLive(); };
+BMCam.onStatus(c => camStatus(c));
+
+/* ---------- estado ---------- */
+function showView(v){ for (const x of ["idle","rec","review"]) $("v-"+x).classList.toggle("hidden", x!==v);
+  const review = v === "review"; liveHost.classList.toggle("hidden", review); $("player-rec").classList.toggle("hidden", !review); }
+async function tick(){
+  let st;
+  try { st = await api("/api/status"); } catch(e){ $("pill").className="pill bad"; $("pilltxt").textContent="App sin respuesta"; return; }
+  const b = st.streams.bvh;
+  $("pill").className = "pill " + (b.receiving ? "ok":"bad");
+  const CAM = !!b.camera;
+  $("pilltxt").textContent = b.receiving ? (CAM ? `Cámara transmitiendo · ${b.fps} cuadros/s · ${b.channels} canales` : `Traje transmitiendo · ${b.fps} Hz · ${b.channels} canales`)
+    : (b.error || (CAM ? "Sin datos de la cámara" : "Sin datos del traje"));
+  if (window.BMPose) BMPose.status(b);
+  if (st.streams.calc){ const c = st.streams.calc; $("calcpill").classList.remove("hidden");
+    $("calcpill").className = "pill " + (c.receiving ? "ok":"bad"); $("calctxt").textContent = c.receiving ? `Calc · ${c.fps} Hz` : "Sin Calculation Data"; }
+  $("btn-play").disabled = !b.receiving;
+  BMCam.setSuit(b.receiving); camStatus(st.camcal);
+  const view = st.state === "recording" ? "rec" : st.state === "review" ? (st.review ? "review" : "rec") : "idle";
+  if (view !== state){ state = view; showView(view); if (view === "review") enterReview(st.review); if (view === "idle") playerRec.clear(""); }
+  if (st.state === "recording"){ const r = st.recording; $("rec-name").textContent = tname(r);
+    $("timer").textContent = r.elapsed_s.toFixed(1) + " s"; $("r-frames").textContent = r.n_frames; $("r-sync").textContent = r.n_sync ? "sí" : "no"; $("r-fps").textContent = b.fps; }
+  if (st.last_saved && st.last_saved.name !== lastSavedName){ lastSavedName = st.last_saved.name; loadProgress(); }
+  if (st.state === "idle" && st.last_saved){ const s = st.last_saved, el = $("saved");
+    el.textContent = !s.kept ? `Descartada: ${s.name}` : s.label == null ? `Guardada sin calificar: ${s.name} · se califica después en «Tomas guardadas».`
+      : `Guardada: ${s.name} · etiqueta ${s.label} (${s.label_name})`; el.classList.remove("hidden"); }
+}
+async function enterReview(q){
+  $("rev-name").textContent = tname(q);
+  $("q-dur").textContent = q.duration_s; $("q-fps").textContent = q.fps_measured; $("q-drop").textContent = `${q.dropped_frames} (${q.dropped_pct}%)`;
+  $("q-sq").textContent = q.squat_duration_s ?? "–"; $("q-depth").textContent = q.hip_depth_cm ?? "–"; $("q-squats").textContent = q.squats_detected ?? "–";
+  $("q-msgs").innerHTML = (q.camera_corrected ? `<div class="okmsg">📷 Toma corregida con la calibración de cámara.</div>` : "") +
+    (q.warnings.length ? q.warnings.map(w=>`<div class="warn">${esc(w)}</div>`).join("") : `<div class="okmsg">Calidad de datos correcta.</div>`);
+  revPanel.reset(); $("notes").value = ""; $("btn-save").disabled = q.n_frames < 2;
+  try { const r = await fetch("/api/current.bvh"); if (!r.ok) throw 0; playerRec.load(await r.text(), tname(q), [q.squat_start_s, q.squat_end_s]); }
+  catch(e){ playerRec.clear("No se pudo cargar la reproducción de esta toma."); }
+}
+async function play(){ showErr();
+  const form = {subject: $("subject").value}; for (const f of SESSION){ form[f] = $(f).value; store(f, $(f).value); }
+  if (!form.subject){ showErr("Elige un participante (o regístralo en la pestaña Participantes)."); return; }
+  try { await api("/api/start", form); await tick(); } catch(e){ showErr(e); } }
+async function stop(){ showErr(); try { await api("/api/stop", {}); await tick(); } catch(e){ showErr(e); } }
+async function finish(keep){ showErr();
+  const scores = revPanel.scores();   // sin puntajes = se guarda sin calificar (se califica después)
+  try { await api(keep ? "/api/save" : "/api/discard", {raters: scores, notes: $("notes").value}); await tick(); }
+  catch(e){ showErr(e); } }
+$("btn-play").onclick = play; $("btn-stop").onclick = stop;
+$("btn-sync").onclick = async () => { try { await api("/api/mark", {type:"sync"}); } catch(e){ showErr(e); } };
+$("btn-save").onclick = () => finish(true); $("btn-discard").onclick = () => finish(false);
+$("btn-cancel").onclick = async e => { e.preventDefault(); if (confirm("¿Cancelar la grabación sin guardar nada?")) { await api("/api/cancel", {}); await tick(); } };
+document.addEventListener("keydown", e => {
+  if (!$("intro").classList.contains("out")) return;
+  if (["INPUT","TEXTAREA","SELECT"].includes(document.activeElement.tagName) || $("page-rec").classList.contains("hidden") || !$("help").classList.contains("hidden")) return;
+  if (e.code === "Space"){ e.preventDefault(); if (state==="idle" && !$("btn-play").disabled) play(); else if (state==="rec") stop(); }
+  if (state === "rec" && e.key.toLowerCase() === "s") $("btn-sync").click();
+});
+
+/* ---------- pestañas y biblioteca ---------- */
+let trials = [], selected = null, libPoll = null, blind = null;
+const libPanel = makePanel($("lib-raters"), $("lib-final-l"), $("lib-final-txt"));
+function libErr(e){ const el = $("lib-err"); el.textContent = e ? e.message || e : ""; el.style.display = e ? "block" : "none"; }
+function tab(which){
+  if (which !== "lib"){ closeLibPoll(); if (blind) exitBlind(); }
+  for (const t of ["rec","par","lib"]){ $("tab-"+t).classList.toggle("on", which===t); $("page-"+t).classList.toggle("hidden", which!==t); }
+  if (which === "lib") refreshLib(); else playerLib.toggle(false);
+  if (which === "par") loadParticipants();
+}
+$("tab-rec").onclick = () => tab("rec"); $("tab-par").onclick = () => tab("par"); $("tab-lib").onclick = () => tab("lib");
+$("btn-refresh").onclick = refreshLib; $("filter").oninput = renderLib; $("show-disc").onchange = refreshLib; $("only-unrated").onchange = renderLib;
+async function refreshLib(){ try { trials = (await api("/api/trials" + ($("show-disc").checked ? "?all=1" : ""))).trials; } catch(e){ trials = []; } renderLib(); }
+function labelCell(t){ return t.label == null ? `<span class="unr">sin calificar</span>`
+  : `<span class="w l${t.label}">${t.label}</span> ${esc(t.label_name ?? "")}`; }
+function renderLib(){
+  const f = $("filter").value.trim().toUpperCase(), only = $("only-unrated").checked;
+  const rows = trials.filter(t => (!f || t.name.toUpperCase().includes(f)) && (!only || (!t.rated && !t.discarded))).reverse();
+  $("lib-empty").textContent = only ? "No hay tomas sin calificar con ese filtro." : "Aún no hay sentadillas guardadas.";
+  $("lib-empty").classList.toggle("hidden", rows.length > 0);
+  $("tbody").innerHTML = rows.map(t => `<tr class="click ${t.id===selected?"sel":""}" data-id="${esc(t.id)}">
+      <td>${esc(t.name)}${t.discarded ? " <span class='hint'>(descartada)</span>" : ""}</td>
+      <td>${labelCell(t)}</td><td>${t.n_raters || "–"}</td>
+      <td>${t.squat_duration_s != null ? t.squat_duration_s.toFixed(2)+" s" : "–"}</td></tr>`).join("");
+  document.querySelectorAll("#tbody tr").forEach(tr => tr.onclick = () => openTrial(tr.dataset.id));
+  const pend = trials.filter(t => !t.rated && !t.discarded);
+  $("lib-pend").innerHTML = pend.length ? `<span><b>${pend.length}</b> toma(s) sin calificar${f ? "" : ""}.</span>
+      <button class="btn small primary" id="blind-go">▶ Calificar pendientes con el panel (modo ciego)</button>` : "";
+  $("lib-pend").classList.toggle("hidden", !pend.length);
+  if (pend.length) $("blind-go").onclick = startBlind;
+}
+async function loadTrialPlayer(t, title){
+  if (!t.bvh){ playerLib.clear("Esta toma no tiene archivo .bvh."); return; }
+  try { const r = await fetch("/files/" + encodeURI(t.bvh)); if (!r.ok) throw 0; playerLib.load(await r.text(), title, [t.squat_start_s, t.squat_end_s]); }
+  catch(e){ playerLib.clear("No se pudo cargar el archivo .bvh."); }
+}
+async function openTrial(id){
+  if (selected !== id) closeLibPoll();
+  libErr(); selected = id; renderLib(); const t = trials.find(x => x.id === id); if (!t) return;
+  const det = (t.label_detail || []).map(d => `${esc(d.name)}: ${d.score}${d.when === "diferida" ? " (después)" : ""}`).join(" · ") || "–";
+  $("meta").innerHTML = `<dt>Etiqueta</dt><dd><b>${t.label ?? "sin calificar"} ${esc(t.label != null ? t.label_name ?? "" : "")}</b>${t.label != null ? ` (promedio ${t.label_mean ?? "–"} · ${esc(t.label_timing || "")})` : ""}</dd>
+    <dt>Puntajes</dt><dd>${det}</dd><dt>Participante</dt><dd>${esc(t.p_sex ?? "–")} · ${esc(t.p_age_years ?? "–")} años · IMC ${esc(t.p_bmi ?? "–")}</dd>
+    <dt>Sentadilla</dt><dd>${t.squat_duration_s ?? "–"} s · bajada ${t.hip_depth_cm ?? "–"} cm</dd>
+    <dt>Toma</dt><dd>${esc(t.footwear ?? "–")} · carga ${t.external_load_kg ?? "–"} kg · brazos ${esc(t.arms_position || "–")}</dd>
+    <dt>Datos</dt><dd>${t.fps_measured ?? "–"} Hz · ${t.dropped_pct ?? "–"} % perdidos</dd>
+    <dt>Fecha</dt><dd>${esc(t.started_at || "–")}</dd><dt>Notas</dt><dd>${esc(t.notes || "–")}</dd>`;
+  $("meta").classList.remove("hidden");
+  showRate(t, t.label == null ? "Calificar esta toma" : "Cambiar o completar la calificación");
+  await loadTrialPlayer(t, t.name);
+}
+function showRate(t, heading){
+  $("lib-rate").classList.toggle("hidden", !!t.discarded || !t);
+  if (!t || t.discarded) return;
+  $("lib-rate-h").textContent = heading;
+  libPanel.reset(t.label_detail || []); $("lib-notes").value = ""; $("lib-msg").classList.add("hidden");
+  libVoteUI();
+}
+// ---- votación remota de una toma guardada ----
+function libVoteUI(){
+  const row = $("lib-vote-row"); if (!row) return;
+  row.classList.toggle("hidden", !voteInfo);
+  const open = libPoll && libPoll === selected;
+  $("lib-vote").textContent = open ? "📱 Cerrar la votación remota" : "📱 Publicar esta toma en la votación remota";
+  $("lib-vote-st").textContent = open ? `Publicada en los celulares${voteInfo && voteInfo.poll_open ? ` · ${voteInfo.votes.length} voto(s)` : ""}` : (voteInfo ? `PIN ${voteInfo.pin}` : "");
+}
+async function openLibPoll(){
+  const t = trials.find(x => x.id === selected); if (!t) return;
+  const title = blind ? `Sentadilla ${blind.i + 1} de ${blind.queue.length}` : t.name;
+  try { await api("/api/rate/open", {id: t.id, title}); libPoll = t.id; libPanel.setRemote([]); } catch(e){ libErr(e); }
+  libVoteUI();
+}
+async function closeLibPoll(){
+  if (!libPoll) return; libPoll = null; libPanel.setRemote([]);
+  try { await api("/api/rate/close", {}); } catch(e){} libVoteUI();
+}
+$("lib-vote").onclick = () => libPoll && libPoll === selected ? closeLibPoll() : openLibPoll();
+// ---- guardar la calificación ----
+$("lib-save").onclick = async () => {
+  libErr(); const t = trials.find(x => x.id === selected); if (!t) return;
+  const scores = libPanel.scores(), removed = [...libPanel.removed], notes = $("lib-notes").value.trim();
+  if (!scores.length && !removed.length && !notes){ libErr("Marca al menos un puntaje (0–3) antes de guardar."); return; }
+  let r; try { r = (await api("/api/rate", {id: t.id, raters: scores, remove: removed, notes})).rated; } catch(e){ libErr(e); return; }
+  await closeLibPoll();
+  await refreshLib(); loadProgress();
+  if (blind){ blind.done++; nextBlind(); return; }
+  const m = $("lib-msg"); m.className = "okmsg";
+  m.textContent = r.label == null ? "Guardado: la toma quedó sin puntajes." : `Guardado: etiqueta ${r.label} (${r.label_name}) con ${r.n_raters} puntaje(s).`;
+  openTrial(t.id).then(() => { m.classList.remove("hidden"); $("lib-rate").append(m); });
+};
+// ---- panel ciego: tomas pendientes en orden aleatorio, sin nombre ni condición ----
+function shuffle(a){ for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function startBlind(){
+  $("lib-done").classList.add("hidden");
+  const queue = shuffle(trials.filter(t => !t.rated && !t.discarded).map(t => t.id));
+  if (!queue.length) return;
+  blind = {queue, i: -1, done: 0, skipped: 0};
+  $("lib-list").classList.add("hidden"); $("blind-head").classList.remove("hidden");
+  nextBlind();
+}
+async function nextBlind(){
+  await closeLibPoll();
+  blind.i++;
+  if (blind.i >= blind.queue.length){
+    const {done, skipped} = blind; exitBlind();
+    $("lib-done").textContent = `Panel terminado: ${done} toma(s) calificada(s)${skipped ? `, ${skipped} saltada(s) (siguen pendientes)` : ""}.`;
+    $("lib-done").classList.remove("hidden");
+    return;
+  }
+  const t = trials.find(x => x.id === blind.queue[blind.i]);
+  if (!t){ nextBlind(); return; }
+  selected = t.id;
+  const title = `Sentadilla ${blind.i + 1} de ${blind.queue.length}`;
+  $("blind-title").textContent = "Panel ciego · " + title;
+  $("blind-sub").textContent = `Sin participante ni condición, en orden aleatorio. Calificadas: ${blind.done}${blind.skipped ? ` · saltadas: ${blind.skipped}` : ""}`;
+  showRate(t, "Puntajes del panel");
+  await loadTrialPlayer(t, title);
+  if (voteInfo) openLibPoll();        // con votación remota: se publica sola en los celulares
+}
+function exitBlind(){
+  closeLibPoll(); blind = null; selected = null;
+  $("blind-head").classList.add("hidden"); $("lib-list").classList.remove("hidden"); $("lib-rate").classList.add("hidden");
+  $("meta").classList.add("hidden"); playerLib.clear(""); refreshLib();
+}
+$("blind-skip").onclick = () => { if (blind){ blind.skipped++; nextBlind(); } };
+$("blind-exit").onclick = () => { if (confirm("¿Salir del panel? Lo ya guardado queda guardado; las demás siguen pendientes.")) exitBlind(); };
+
+/* ---------- resumen del participante (sin metas) ---------- */
+async function loadProgress(){
+  const subj = $("subject").value, box = $("pprog");
+  if (!subj){ box.classList.add("hidden"); return; }
+  let p; try { p = await api("/api/progress?subject=" + encodeURIComponent(subj)); } catch(e){ return; }
+  const per = Object.entries(p.by_condition).filter(([k, v]) => v.n).map(([k, v]) => `${k} ${v.n}`).join(" · ");
+  const next = (p.by_condition[$("condition").value] || {}).next || "";
+  box.innerHTML = `<b>Tomas guardadas de ${esc(subj)}: ${p.total}</b>` +
+    (p.unrated ? ` <span class="muted">· ${p.unrated} sin calificar</span>` : "") +
+    (per ? `<div class="muted">${esc(per)}</div>` : "") +
+    `<div class="muted">Siguiente archivo: <code>${esc(next)}</code></div>`;
+  box.classList.remove("hidden");
+}
+$("condition").addEventListener("change", loadProgress);
+
+/* ---------- ayuda ---------- */
+(function initHelp(){
+  const mode = document.documentElement.dataset.src === "camara" ? "camara" : "axis";
+  const src = $("help-src").content, secs = [...src.querySelectorAll("section")].filter(s => !s.dataset.src || s.dataset.src === mode);
+  $("help-body").append(...secs.map(s => s.cloneNode(true)));
+  const shown = [...$("help-body").querySelectorAll("section")];
+  $("help-nav").innerHTML = shown.map((s, i) => `<button data-i="${i}">${s.dataset.t}</button>`).join("");
+  const go = i => { shown.forEach((s, j) => s.classList.toggle("hidden", i !== j));
+    $("help-nav").querySelectorAll("button").forEach((b, j) => b.classList.toggle("on", i === j)); $("help-body").parentNode.scrollTop = 0; };
+  $("help-nav").querySelectorAll("button").forEach(b => b.onclick = () => go(+b.dataset.i));
+  go(0);
+  $("open-help").onclick = () => $("help").classList.remove("hidden");
+  $("close-help").onclick = () => $("help").classList.add("hidden");
+  $("help").onclick = e => { if (e.target.id === "help") $("help").classList.add("hidden"); };
+  addEventListener("keydown", e => { if (e.key === "Escape") $("help").classList.add("hidden"); });
+  $("guide-full").innerHTML = guideTable(true); $("ranges-full").innerHTML = rangesTable();
+  $("guide-mini").innerHTML = "<p style=\"margin:8px 0 4px\"><b>Rangos de la sentadilla correcta</b></p>" + rangesTable() + "<p style=\"margin:12px 0 4px\"><b>Alteraciones y su peso</b></p>" + guideTable(false);
+  $("guide-mini2").innerHTML = $("guide-mini").innerHTML;
+})();
+
+/* ---------- arranque ---------- */
+/* ---------- logo e intro ---------- */
+BMLogo.mount($("hdr-logo"), {size: 46});   // 46 px de alto ≈ 150 px de ancho (mínimo de la guía de marca)
+const introLogo = BMLogo.mount($("intro-logo"), {size: 150, animate: true, tagline: "Línea de investigación"});
+function closeIntro(e){
+  if ($("intro").classList.contains("out")) return;
+  if (e){ e.preventDefault(); e.stopPropagation(); }
+  $("intro").classList.add("out"); setTimeout(() => introLogo.stop && introLogo.stop(), 600);
+}
+$("intro").addEventListener("click", closeIntro);
+addEventListener("keydown", e => { if (!$("intro").classList.contains("out")) closeIntro(e); }, true);
+$("hdr-logo").onclick = () => location.reload();
+
+(async function init(){
+  schema = await api("/api/schema");
+  if (schema.version) $("app-version").textContent = "Middleware BioMetric " + schema.version + (schema.source === "camara" ? " · solo cámara (MediaPipe)" : "");
+  if (schema.source === "camara" && window.BMPose) BMPose.mount($("posecam"));
+  $("condition").innerHTML = schema.conditions.map(c => `<option value="${c}">${(schema.condition_labels||{})[c] || c}</option>`).join("");
+  $("footwear").innerHTML = schema.footwear.map(c => `<option>${esc(c)}</option>`).join("");
+  $("stance").innerHTML = schema.stance.map(c => `<option>${esc(c)}</option>`).join("");
+  for (const f of SESSION){ const v = load(f); if (v !== null && $(f)) $(f).value = v; }
+  buildParticipantForm(); fillParticipant(null);
+  await loadParticipants();
+  startLive(); tick(); setInterval(tick, 250);
+  pollRemote(); setInterval(pollRemote, 2000);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+# Datos de participantes: nunca se suben
+BioMetric/BioMetric-Squat/*
+!BioMetric/BioMetric-Squat/LEEME.txt
+BioMetric/BioMetric-Squat-MediaPipe/*
+!BioMetric/BioMetric-Squat-MediaPipe/LEEME.txt
+# Entorno y archivos generados
+.venv/
+__pycache__/
+*.pyc
+*.log
+tui/target/
+BioMetric/axisneuron-middleware/tui/target/
+**/vendor/
+**/cloudflared.exe
+**/esqueleto_axis.bvh

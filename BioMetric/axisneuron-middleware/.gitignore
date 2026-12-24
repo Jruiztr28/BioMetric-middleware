@@ -1,0 +1,8 @@
+tui/target/
+
+__pycache__/
+*.pyc
+biometric/cloudflared.exe
+*.log
+biometric/vendor/
+biometric/prueba_camara.log

@@ -1,0 +1,2 @@
+Aqui se guardan las grabaciones hechas solo con camara (MediaPipe\iniciar_mediapipe.bat).
+Mismo formato que BioMetric-Squat.
